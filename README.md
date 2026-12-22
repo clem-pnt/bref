@@ -99,12 +99,12 @@ programme et `k` déclare une constante. Tout est dans [SPEC.md](SPEC.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/vitesse-sombre.svg">
-  <img src="docs/vitesse-clair.svg" alt="Temps de cinq programmes en Bref, en C et en Python : Bref et C sont presque confondus, Python est loin derrière." width="880">
+  <img src="docs/vitesse-clair.svg" alt="Temps de cinq programmes en Bref, en C et en Python : Bref et C sont à peu près à égalité, Python est loin derrière." width="880">
 </picture>
 
-Cinq petits programmes écrits de la même façon dans les trois langages. Bref passe par gcc,
-donc il suit le C de très près. Attention, l'échelle est logarithmique : chaque trait vaut dix
-fois le précédent. Sur `collatz`, Bref et C sont à égalité et leurs points se superposent.
+Plus la barre est courte, plus c'est rapide. Bref va à peu près aussi vite que le C, et de 5 à
+190 fois plus vite que Python. Les cinq programmes sont écrits de la même façon dans les trois
+langages.
 
 <details>
 <summary>Les chiffres, et ce que ça donne sans gcc</summary>

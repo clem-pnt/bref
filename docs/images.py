@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 """Dessine les images du README (il faut pycairo et la police Fira)."""
-import math, os
+import os
 import cairo
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 MODES = {
-    'clair': dict(fond='#ffffff', encre='#191919', gris='#666666', grille='#e7e7e7',
-                  bleu='#257de0', orange='#f47230', vert='#00b894'),
-    'sombre': dict(fond='#0d1117', encre='#efefef', gris='#9c9c9c', grille='#303030',
-                   bleu='#338ced', orange='#e76624', vert='#00a888'),
+    'clair': dict(encre='#191919', gris='#666666', bleu='#257de0', barre='#b4b4b4'),
+    'sombre': dict(encre='#efefef', gris='#9c9c9c', bleu='#338ced', barre='#5f6670'),
 }
 CODE = 'fFACT,NtilN,2tr1termNcFACTsN,1tefMAINtpcFACT,10te'
 # millisecondes, de bench/bench.py : Bref, C, Python
-TEMPS = {'fib': (28, 24, 1994), 'crible': (173, 186, 978), 'tri': (8.6, 9.9, 1116),
-         'matrices': (3.5, 3.1, 662), 'collatz': (17, 17, 683)}
+TEMPS = {'Fibonacci': (28, 24, 1994), 'Nombres premiers': (173, 186, 978), 'Tri': (8.6, 9.9, 1116),
+         'Matrices': (3.5, 3.1, 662), 'Collatz': (17, 17, 683)}
 
 
 def couleur(ctx, hexa):
@@ -32,13 +30,6 @@ def texte(ctx, x, y, txt, police, teinte, ancre=0.0):
     ctx.move_to(x - large * ancre, y)
     ctx.show_text(txt)
     return large
-
-
-def rond(ctx, x, y, rayon, teinte):
-    couleur(ctx, teinte)
-    ctx.new_path()
-    ctx.arc(x, y, rayon, 0, 2 * math.pi)
-    ctx.fill()
 
 
 def image(nom, large, haut, dessin):
@@ -61,29 +52,22 @@ def titre(ctx, c):
 
 
 def vitesse(ctx, c):
-    gauche, droite, haut, pas = 110, 850, 78, 44
-    pos = lambda ms: gauche + (droite - gauche) * math.log10(ms) / math.log10(3000)
-    x = gauche
-    for nom, teinte in (('Bref', 'bleu'), ('C', 'orange'), ('Python', 'vert')):
-        rond(ctx, x + 6, 21, 6, c[teinte])
-        x += 20 + texte(ctx, x + 18, 26, nom, 'Fira Sans 15px', c['encre']) + 24
-    texte(ctx, droite, 26, 'plus à gauche = plus rapide', 'Fira Sans 14px', c['gris'], 1)
-    bas = haut + pas * (len(TEMPS) - 1) + 26
-    ctx.set_line_width(1)
-    for ms, nom in ((1, '1 ms'), (10, '10 ms'), (100, '100 ms'), (1000, '1 s')):
-        couleur(ctx, c['grille'])
-        ctx.move_to(round(pos(ms)) + .5, haut - 26)
-        ctx.line_to(round(pos(ms)) + .5, bas)
-        ctx.stroke()
-        texte(ctx, pos(ms), bas + 22, nom, 'Fira Sans 14px', c['gris'], .5)
-    for k, (nom, (bref, cc, python)) in enumerate(TEMPS.items()):
-        y = haut + k * pas
-        texte(ctx, gauche - 20, y + 5, nom, 'Fira Mono 15px', c['encre'], 1)
-        for ms, teinte in ((python, 'vert'), (cc, 'orange'), (bref, 'bleu')):
-            rond(ctx, pos(ms), y, 9, c['fond'])
-            rond(ctx, pos(ms), y, 7, c[teinte])
+    gauche, longueur = 250, 530
+    for k, (nom, temps) in enumerate(TEMPS.items()):
+        haut = 12 + k * 86
+        texte(ctx, 20, haut + 14, nom, 'Fira Sans Bold 17px', c['encre'])
+        for j, (langage, ms) in enumerate(zip(('Bref', 'C', 'Python'), temps)):
+            y = haut + j * 22
+            teinte = c['encre'] if langage == 'Bref' else c['gris']
+            police = 'Fira Sans Bold 15px' if langage == 'Bref' else 'Fira Sans 15px'
+            texte(ctx, gauche - 12, y + 14, langage, police, teinte, 1)
+            large = max(ms * longueur / 2000, 2)
+            couleur(ctx, c['bleu' if langage == 'Bref' else 'barre'])
+            ctx.rectangle(gauche, y + 2, large, 14)
+            ctx.fill()
+            texte(ctx, gauche + large + 8, y + 14, f'{ms} ms'.replace('.', ','), police, teinte)
 
 
 if __name__ == '__main__':
     image('titre', 880, 290, titre)
-    image('vitesse', 880, 325, vitesse)
+    image('vitesse', 880, 435, vitesse)
