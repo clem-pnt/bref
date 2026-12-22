@@ -1,4 +1,4 @@
-k N, 8000 t
+k N, 36000 t
 z T, N t
 f MAIN t
   v X, 1 t  v I, 0 t
@@ -14,5 +14,5 @@ f MAIN t
     e
     v z T, J, X t  v I, a I, 1 t
   e
-  p z T, 0 t  p z T, 4000 t  p z T, 7999 t
+  p z T, 0 t  p z T, 18000 t  p z T, 35999 t
 e

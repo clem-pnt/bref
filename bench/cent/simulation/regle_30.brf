@@ -1,0 +1,16 @@
+k N, 4001 t
+z A, N t  z B, N t
+f MAIN t
+  v z A, 2000, 1 t  v S, 0 t  v TOUR, 0 t
+  w l TOUR, 4000 t
+    v S, a S, z A, 2000 t  v I, 1 t
+    w l I, s N, 1 t
+      v z B, I, x z A, s I, 1, o z A, I, z A, a I, 1 t
+      v I, a I, 1 t
+    e
+    v I, 1 t
+    w l I, s N, 1 t  v z A, I, z B, I t  v I, a I, 1 t  e
+    v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

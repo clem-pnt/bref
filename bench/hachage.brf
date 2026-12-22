@@ -1,0 +1,19 @@
+k CASES, 2097152 t
+z TABLE, CASES t
+f MAIN t
+  v X, 1 t  v ESSAIS, 0 t  v NB, 0 t  v I, 0 t
+  w l I, 3000000 t
+    v X, h a m X, 1103, 12345, 1000003 t
+    v H, h m X, 31, CASES t
+    w b z TABLE, H, x z TABLE, H, a X, 1 t
+      v H, h a H, 1, CASES t
+      v ESSAIS, a ESSAIS, 1 t
+    e
+    i n z TABLE, H t
+      v z TABLE, H, a X, 1 t
+      v NB, a NB, 1 t
+    e
+    v I, a I, 1 t
+  e
+  p NB t  p ESSAIS t
+e

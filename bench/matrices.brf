@@ -1,4 +1,4 @@
-k N, 200 t
+k N, 600 t
 z A, m N, N t  z B, m N, N t  z C, m N, N t
 f MAIN t
   v I, 0 t
@@ -19,6 +19,6 @@ f MAIN t
     v I, a I, 1 t
   e
   v S, 0 t  v I, 0 t
-  w l I, m N, N t  v S, a S, z C, I t  v I, a I, 1 t  e
+  w l I, m N, N t  v S, h a S, z C, I, 1000003 t  v I, a I, 1 t  e
   p S t
 e

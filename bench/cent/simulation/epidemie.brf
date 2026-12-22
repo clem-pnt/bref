@@ -1,0 +1,29 @@
+k N, 10000 t
+z ETAT, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v S, 0 t  v TOUR, 0 t
+  w l TOUR, 8 t
+    v I, 0 t
+    w l I, N t  v z ETAT, I, 0 t  v I, a I, 1 t  e
+    v z ETAT, 0, 8 t  v MALADES, 1 t  v JOURS, 0 t
+    w b MALADES, l JOURS, 200 t
+      v I, 0 t
+      w l I, N t
+        i l 1, z ETAT, I t
+          v C, c ALEA, N t
+          i b n z ETAT, C, l c ALEA, 10, 4 t  v z ETAT, C, 8 t  v MALADES, a MALADES, 1 t  e
+          v z ETAT, I, s z ETAT, I, 1 t
+          i q z ETAT, I, 1 t  v MALADES, s MALADES, 1 t  e
+        e
+        v I, a I, 1 t
+      e
+      v JOURS, a JOURS, 1 t
+    e
+    v I, 0 t
+    w l I, N t  v S, a S, n z ETAT, I t  v I, a I, 1 t  e
+    v S, a S, JOURS t  v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

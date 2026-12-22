@@ -1,0 +1,29 @@
+k N, 50000 t  k M, 100000 t
+z TETE, N t  z SUIV, a M, 1 t  z VERS, a M, 1 t  z VU, N t  z P, a M, 1 t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v I, 1 t
+  w n l M, I t
+    v A, c ALEA, N t  v z VERS, I, c ALEA, N t
+    v z SUIV, I, z TETE, A t  v z TETE, A, I t
+    v I, a I, 1 t
+  e
+  v S, 0 t  v TOUR, 1 t
+  w l TOUR, 12 t
+    v H, 1 t  v NB, 0 t  v z P, 0, m TOUR, 37 t
+    w H t
+      v H, s H, 1 t  v C, z P, H t
+      i x z VU, C, TOUR t
+        v z VU, C, TOUR t  v NB, a NB, 1 t
+        v A, z TETE, C t
+        w A t
+          i x z VU, z VERS, A, TOUR t  v z P, H, z VERS, A t  v H, a H, 1 t  e
+          v A, z SUIV, A t
+        e
+      e
+    e
+    v S, a S, NB t  v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

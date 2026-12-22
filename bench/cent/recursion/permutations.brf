@@ -1,0 +1,23 @@
+k N, 10 t
+z T, N t
+v g NB, 0 t
+f ECHANGE, I, J t  v X, z T, I t  v z T, I, z T, J t  v z T, J, X t  e
+f PERMUTE, K t
+  i q K, N t
+    i l z T, 0, z T, 8 t  v g NB, a g NB, z T, 4 t  e
+    r 0 t
+  e
+  v I, K t
+  w l I, N t
+    c ECHANGE, K, I t
+    c PERMUTE, a K, 1 t
+    c ECHANGE, K, I t
+    v I, a I, 1 t
+  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z T, I, I t  v I, a I, 1 t  e
+  c PERMUTE, 0 t
+  p g NB t
+e

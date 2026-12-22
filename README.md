@@ -99,49 +99,93 @@ programme et `k` déclare une constante. Tout est dans [SPEC.md](SPEC.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/vitesse-sombre.svg">
-  <img src="docs/vitesse-clair.svg" alt="Temps de cinq programmes en Bref, en C et en Python : Bref et C sont à peu près à égalité, Python est loin derrière." width="880">
+  <img src="docs/vitesse-clair.svg" alt="Temps par rapport au C, en moyenne sur neuf programmes : Bref, C et Rust à égalité, Bref sans gcc 1,3 fois, Bref compilé par brefc 2,2 fois, JavaScript 2,8 fois." width="880">
 </picture>
 
-Plus la barre est courte, plus c'est rapide. Bref va à peu près aussi vite que le C, et de 5 à
-190 fois plus vite que Python. Les cinq programmes sont écrits de la même façon dans les trois
-langages.
+Temps par rapport au C, en moyenne sur neuf programmes. Plus la barre est courte, plus c'est
+rapide. Python n'y est pas, sa barre serait vingt fois plus longue que celle de JavaScript.
+
+Bref passe par gcc, donc il va à la même vitesse que le C. « Sans gcc », c'est l'option `--elf`.
 
 <details>
-<summary>Les chiffres, et ce que ça donne sans gcc</summary>
+<summary>Les neuf programmes en détail</summary>
 
 <br>
 
-Temps médian en millisecondes, lancement compris, sur un Ryzen 5 4600G avec gcc 13.3 (`-O2`) et
-Python 3.12. Les indices de tableaux sont vérifiés en Bref, pas en C.
+Temps médian en millisecondes, lancement compris, sur un Ryzen 5 4600G : gcc 13.3 (`-O2`),
+rustc 1.99, Node 20, Python 3.12. Les indices de tableaux sont vérifiés en Bref, pas en C.
 
-| | C | Bref | Bref `--elf` | `brefc` | Python |
+| | C | Rust | Bref | Bref `--elf` | `brefc` | Node | Python |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| fib | 295 | 507 | 260 | 377 | 1056 | 1535 | 21602 |
+| crible | 133 | 134 | 133 | 134 | 135 | 170 | 828 |
+| tri | 170 | 116 | 146 | 120 | 614 | 354 | 22587 |
+| matrices | 52,3 | 110 | 59,7 | 164 | 272 | 435 | 20922 |
+| collatz | 157 | 83,7 | 154 | 178 | 239 | 287 | 7529 |
+| reines | 40,6 | 38,7 | 37,7 | 42,7 | 43,3 | 75,6 | 482 |
+| mandelbrot | 32,6 | 34,7 | 35,0 | 39,2 | 53,6 | 96,0 | 5140 |
+| hachage | 54,0 | 45,0 | 55,1 | 59,5 | 54,9 | 103 | 688 |
+| distance | 61,4 | 74,8 | 61,9 | 155 | 338 | 300 | 12711 |
+
+Compiler un programme, démarrage de Python compris pour Bref :
+
+| | C | Rust | Bref | Bref `--elf` | `brefc` |
 |---|--:|--:|--:|--:|--:|
-| fib | 24 | 28 | 66 | 111 | 1994 |
-| crible | 186 | 173 | 185 | 206 | 978 |
-| tri | 9,9 | 8,6 | 16 | 37 | 1116 |
-| matrices | 3,1 | 3,5 | 9,4 | 16 | 662 |
-| collatz | 17 | 17 | 29 | 87 | 683 |
+| temps (ms) | 43,1 | 93,6 | 75,4 | 27,1 | 0,5 |
+| exécutable (octets) | 16026 | 4537676 | 16106 | 1547 | 1827 |
 
-Sans gcc, les programmes sont plus lents, mais la compilation et les exécutables fondent :
-
-| | C | Bref | Bref `--elf` | `brefc` |
-|---|--:|--:|--:|--:|
-| compiler (ms) | 50 | 55 | 2,8 | 1,2 |
-| exécutable (octets) | 16000 | 16034 | 1519 | 1739 |
-
-Et la taille du source, en caractères, sans espaces ni commentaires :
+Taille du source en caractères, sans espaces ni commentaires :
 
 | | C | Bref |
 |---|--:|--:|
-| fib | 115 | 53 |
-| crible | 182 | 118 |
-| tri | 247 | 169 |
-| matrices | 281 | 214 |
-| collatz | 183 | 127 |
-
-Pour refaire les mesures : `python3 bench/bench.py`, une quarantaine de secondes.
+| fib | 108 | 53 |
+| crible | 171 | 118 |
+| tri | 238 | 172 |
+| matrices | 278 | 223 |
+| collatz | 177 | 136 |
+| reines | 270 | 211 |
+| mandelbrot | 285 | 223 |
+| hachage | 279 | 225 |
+| distance | 446 | 357 |
 
 </details>
+
+<details>
+<summary>93 autres programmes, comparés au C</summary>
+
+<br>
+
+Ils sont rangés par famille dans [`bench/cent`](bench/cent), avec chacun sa version C. Les
+chiffres disent combien de fois le temps du C il faut, en moyenne.
+
+| | programmes | Bref | Bref `--elf` | `brefc` |
+|---|--:|--:|--:|--:|
+| tris | 9 | 1,01 | 0,90 | 1,46 |
+| texte | 9 | 1,01 | 1,13 | 1,70 |
+| listes, arbres, files… | 10 | 1,02 | 1,19 | 1,52 |
+| graphes | 8 | 1,02 | 1,19 | 1,84 |
+| nombres | 10 | 0,99 | 1,22 | 1,97 |
+| simulation | 9 | 1,07 | 1,35 | 1,97 |
+| tableaux | 11 | 1,05 | 1,30 | 2,41 |
+| programmation dynamique | 8 | 1,06 | 1,39 | 2,40 |
+| récursion | 10 | 1,16 | 1,42 | 3,61 |
+| objets | 9 | 1,09 | 1,45 | 2,64 |
+| **ensemble** | **93** | **1,05** | **1,24** | **2,09** |
+
+Là où ça se passe mal :
+
+- `--elf` met 8,8 fois le temps du C sur les produits de vecteurs, et `brefc` 16 fois.
+- Bref avec gcc met 2,3 fois le temps du C sur les particules et les sous-ensembles. Pour les
+  sous-ensembles, c'est la vérification des indices ; `--sans-verif` l'enlève.
+- Bref n'a pas d'objets. Dans cette famille, le C a des `struct` et Bref un tableau par champ.
+
+Une partie de ces programmes a servi à améliorer les appels récursifs, ils ne sont donc pas
+tout à fait neutres.
+
+</details>
+
+Pour refaire les mesures, machine au repos : `python3 bench/bench.py` (une dizaine de minutes) et
+`python3 bench/cent.py` (quatre minutes).
 
 ## Bref écrit en Bref
 
@@ -156,11 +200,12 @@ chmod +x melange && ./melange
 
 `amorce.py` le compile une première fois avec `bref.py`, lui fait compiler son propre source,
 recommence, et vérifie que les deux derniers résultats sont identiques. Les fonctions de base
-(afficher, lire, tirer au hasard) sont du code machine recopié depuis `gen_asm.py`.
+(afficher, lire, tirer au hasard) sont du code machine recopié depuis `gen_asm.py`. Il optimise
+moins que `bref.py`, donc ses programmes sont plus lents.
 
 ## Limites
 
-- Pas de nombres à virgule ni de fichiers, et du texte seulement pour l'afficher.
+- Pas de nombres à virgule, d'objets ni de fichiers, et du texte seulement pour l'afficher.
 - Les tableaux ont une taille fixe, choisie à la compilation.
 - `--asm`, `--elf` et `brefc` ne visent que Linux x86-64. Ailleurs, il faut passer par le C.
 - clang devrait marcher, mais je n'ai testé qu'avec gcc.
@@ -169,7 +214,8 @@ recommence, et vérifie que les deux derniers résultats sont identiques. Les fo
 
 ```sh
 python3 test.py
-python3 fuzz.py 300    # invente des programmes et compare toutes les façons de les compiler
+python3 bench/cent.py --verifier    # compare les 93 programmes à leur version C
+python3 fuzz.py 300                 # invente des programmes et compare toutes les façons de les compiler
 ```
 
 Sous Linux x86-64, il leur faut aussi `as`, `ld` et `objcopy`.

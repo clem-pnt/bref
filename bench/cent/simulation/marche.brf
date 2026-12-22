@@ -1,0 +1,15 @@
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v RETOURS, 0 t  v X, 0 t  v Y, 0 t  v MAX, 0 t  v I, 0 t
+  w l I, 5000000 t
+    v D, c ALEA, 4 t
+    i q D, 0 t  v X, a X, 1 t  o q D, 1 t  v X, s X, 1 t
+    o q D, 2 t  v Y, a Y, 1 t  y           v Y, s Y, 1 t
+    e
+    i n o X, Y t  v RETOURS, a RETOURS, 1 t  e
+    i l MAX, X t  v MAX, X t  e
+    v I, a I, 1 t
+  e
+  p RETOURS t  p MAX t  p X t  p Y t
+e

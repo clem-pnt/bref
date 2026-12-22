@@ -1,0 +1,13 @@
+f ENVERS, N t
+  v R, 0 t
+  w N t  v R, a m R, 10, h N, 10 t  v N, d N, 10 t  e
+  r R t
+e
+f MAIN t
+  v NB, 0 t  v I, 0 t
+  w l I, 2000000 t
+    v NB, a NB, q I, c ENVERS, I t
+    v I, a I, 1 t
+  e
+  p NB t
+e

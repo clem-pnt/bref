@@ -1,0 +1,20 @@
+# arbre de préfixes : 4 lettres, 9 niveaux
+k MAX, 400000 t
+z FILS, m 4, MAX t  z FINS, MAX t  v g NB, 1 t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v NEUFS, 0 t  v I, 0 t
+  w l I, 200000 t
+    v P, 0 t  v K, 0 t
+    w l K, 9 t
+      v C, a m 4, P, c ALEA, 4 t
+      i n z FILS, C t  v z FILS, C, g NB t  v g NB, a g NB, 1 t  e
+      v P, z FILS, C t  v K, a K, 1 t
+    e
+    i n z FINS, P t  v NEUFS, a NEUFS, 1 t  e
+    v z FINS, P, a z FINS, P, 1 t
+    v I, a I, 1 t
+  e
+  p NEUFS t  p g NB t
+e

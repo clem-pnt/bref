@@ -1,0 +1,14 @@
+f PREMIER, N t
+  i l N, 2 t  r 0 t  e
+  v D, 2 t
+  w n l N, m D, D t
+    i n h N, D t  r 0 t  e
+    v D, a D, 1 t
+  e
+  r 1 t
+e
+f MAIN t
+  v NB, 0 t  v I, 0 t
+  w l I, 300000 t  v NB, a NB, c PREMIER, I t  v I, a I, 1 t  e
+  p NB t
+e

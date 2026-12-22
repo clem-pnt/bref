@@ -1,0 +1,12 @@
+k N, 25 t
+z T, N t
+f COMPTER, I, RESTE t
+  i n RESTE t  r 1 t  e
+  i o q I, N, l RESTE, 0 t  r 0 t  e
+  r a c COMPTER, a I, 1, RESTE, c COMPTER, a I, 1, s RESTE, z T, I t
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z T, I, a 5, h m I, 37, 23 t  v I, a I, 1 t  e
+  p c COMPTER, 0, 180 t
+e

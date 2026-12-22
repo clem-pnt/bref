@@ -1,0 +1,21 @@
+v g NUM, 0 t  v g DEN, 1 t
+f PGCD, A, B t  i B t  r c PGCD, B, h A, B t  e  r A t  e
+f AJOUTER, N, D t
+  v NN, a m g NUM, D, m N, g DEN t
+  v DD, m g DEN, D t
+  v P, c PGCD, NN, DD t
+  v g NUM, d NN, P t  v g DEN, d DD, P t
+e
+f MAIN t
+  v S, 0 t  v TOUR, 1 t
+  w l TOUR, 60000 t
+    v g NUM, 0 t  v g DEN, 1 t  v K, 1 t
+    w l K, 9 t
+      c AJOUTER, a 1, h TOUR, a K, 3, K t
+      v K, a K, 1 t
+    e
+    v S, h a S, a g NUM, g DEN, 1000003 t
+    v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

@@ -1,0 +1,17 @@
+f PHI, N t
+  v R, N t  v P, 2 t
+  w n l N, m P, P t
+    i n h N, P t
+      w n h N, P t  v N, d N, P t  e
+      v R, s R, d R, P t
+    e
+    v P, a P, 1 t
+  e
+  i l 1, N t  v R, s R, d R, N t  e
+  r R t
+e
+f MAIN t
+  v S, 0 t  v I, 1 t
+  w l I, 80000 t  v S, h a S, c PHI, I, 1000003 t  v I, a I, 1 t  e
+  p S t
+e

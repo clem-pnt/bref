@@ -1,5 +1,5 @@
 #include <stdio.h>
-#define N 200
+#define N 600
 static int a[N * N], b[N * N], c[N * N];
 int main(void) {
     int s = 0;
@@ -14,6 +14,6 @@ int main(void) {
             c[i * N + j] = s;
         }
     s = 0;
-    for (int i = 0; i < N * N; i++) s += c[i];
+    for (int i = 0; i < N * N; i++) s = (s + c[i]) % 1000003;
     printf("%d\n", s);
 }

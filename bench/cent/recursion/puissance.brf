@@ -1,0 +1,16 @@
+k M, 10007 t
+f PUISSANCE, A, N t
+  i n N t  r 1 t  e
+  v R, c PUISSANCE, A, d N, 2 t
+  v R, h m R, R, M t
+  i h N, 2 t  r h m R, A, M t  e
+  r R t
+e
+f MAIN t
+  v S, 0 t  v I, 1 t
+  w l I, 400000 t
+    v S, h a S, c PUISSANCE, h I, M, I, M t
+    v I, a I, 1 t
+  e
+  p S t
+e

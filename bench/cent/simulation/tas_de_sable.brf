@@ -1,0 +1,24 @@
+k N, 81 t
+z G, m N, N t
+f MAIN t
+  v z G, a m 40, N, 40, 20000 t  v BOUGE, 1 t  v TOURS, 0 t
+  w BOUGE t
+    v BOUGE, 0 t  v TOURS, a TOURS, 1 t  v Y, 1 t
+    w l Y, s N, 1 t
+      v X, 1 t
+      w l X, s N, 1 t
+        v C, a m Y, N, X t
+        i l 3, z G, C t
+          v Q, d z G, C, 4 t  v z G, C, h z G, C, 4 t  v BOUGE, 1 t
+          v z G, a C, 1, a z G, a C, 1, Q t  v z G, s C, 1, a z G, s C, 1, Q t
+          v z G, a C, N, a z G, a C, N, Q t  v z G, s C, N, a z G, s C, N, Q t
+        e
+        v X, a X, 1 t
+      e
+      v Y, a Y, 1 t
+    e
+  e
+  v S, 0 t  v I, 0 t
+  w l I, m N, N t  v S, a S, m z G, I, h I, 7 t  v I, a I, 1 t  e
+  p TOURS t  p S t
+e

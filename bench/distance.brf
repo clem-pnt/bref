@@ -1,0 +1,29 @@
+k N, 6000 t
+z A, N t  z B, N t  z LIGNE, a N, 1 t
+f MIN, X, Y t  i l X, Y t  r X t  e  r Y t  e
+f DISTANCE, z A, z B t
+  v J, 0 t
+  w l J, a N, 1 t  v z LIGNE, J, J t  v J, a J, 1 t  e
+  v I, 0 t
+  w l I, N t
+    v DIAG, z LIGNE, 0 t
+    v z LIGNE, 0, a I, 1 t
+    v J, 0 t
+    w l J, N t
+      v HAUT, z LIGNE, a J, 1 t
+      v z LIGNE, a J, 1, c MIN, a c MIN, HAUT, z LIGNE, J, 1, a DIAG, x z A, I, z B, J t
+      v DIAG, HAUT t  v J, a J, 1 t
+    e
+    v I, a I, 1 t
+  e
+  r z LIGNE, N t
+e
+f MAIN t
+  v X, 1 t  v I, 0 t
+  w l I, N t
+    v X, h a m X, 75, 74, 65537 t  v z A, I, h X, 4 t
+    v X, h a m X, 75, 74, 65537 t  v z B, I, h X, 4 t
+    v I, a I, 1 t
+  e
+  p c DISTANCE, z A, z B t
+e

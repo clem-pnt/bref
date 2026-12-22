@@ -1,0 +1,22 @@
+k N, 500 t
+z M, m N, N t
+f MAIN t
+  v I, 0 t
+  w l I, m N, N t  v z M, I, I t  v I, a I, 1 t  e
+  v TOUR, 0 t
+  w l TOUR, 201 t
+    v I, 0 t
+    w l I, N t
+      v J, a I, 1 t
+      w l J, N t
+        v X, z M, a m I, N, J t
+        v z M, a m I, N, J, z M, a m J, N, I t
+        v z M, a m J, N, I, X t
+        v J, a J, 1 t
+      e
+      v I, a I, 1 t
+    e
+    v TOUR, a TOUR, 1 t
+  e
+  p z M, 1 t  p z M, m N, 7 t
+e

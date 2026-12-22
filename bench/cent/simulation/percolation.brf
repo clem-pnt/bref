@@ -1,0 +1,32 @@
+k N, 200 t
+z P, a m N, N, 2 t  z OUVERT, m N, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f RACINE, X t
+  w x z P, X, X t  v z P, X, z P, z P, X t  v X, z P, X t  e
+  r X t
+e
+f UNIR, A, B t  v z P, c RACINE, A, c RACINE, B t  e
+f OUVRIR, C t
+  v z OUVERT, C, 1 t
+  i l C, N t  c UNIR, C, m N, N t  o z OUVERT, s C, N t  c UNIR, C, s C, N t  e
+  i n l C, m N, s N, 1 t  c UNIR, C, a m N, N, 1 t  o z OUVERT, a C, N t  c UNIR, C, a C, N t  e
+  i b h C, N, b C, z OUVERT, s C, h l 0, C, 2 t  c UNIR, C, s C, 1 t  e
+  i b x h C, N, s N, 1, z OUVERT, a C, l C, s m N, N, 1 t  c UNIR, C, a C, 1 t  e
+e
+f MAIN t
+  v S, 0 t  v TOUR, 0 t
+  w l TOUR, 30 t
+    v I, 0 t
+    w l I, a m N, N, 2 t  v z P, I, I t  v I, a I, 1 t  e
+    v I, 0 t
+    w l I, m N, N t  v z OUVERT, I, 0 t  v I, a I, 1 t  e
+    v NB, 0 t
+    w x c RACINE, m N, N, c RACINE, a m N, N, 1 t
+      v C, c ALEA, m N, N t
+      i n z OUVERT, C t  c OUVRIR, C t  v NB, a NB, 1 t  e
+    e
+    v S, a S, NB t  v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

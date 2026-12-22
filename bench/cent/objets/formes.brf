@@ -1,0 +1,25 @@
+# trois genres de formes, une seule fonction AIRE : l'équivalent d'une méthode virtuelle
+k N, 3000 t
+z GENRE, N t  z A, N t  z B, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f AIRE, I t
+  i q z GENRE, I, 0 t  r m z A, I, z B, I t
+  o q z GENRE, I, 1 t  r d m z A, I, z B, I, 2 t
+  y                    r d m 355, m z A, I, z A, I, 113 t
+  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t
+    v z GENRE, I, c ALEA, 3 t  v z A, I, a 1, c ALEA, 100 t  v z B, I, a 1, c ALEA, 100 t
+    v I, a I, 1 t
+  e
+  v S, 0 t  v TOUR, 0 t
+  w l TOUR, 1000 t
+    v I, 0 t
+    w l I, N t  v S, h a S, c AIRE, I, 1000003 t  v I, a I, 1 t  e
+    v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

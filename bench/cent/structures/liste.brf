@@ -1,0 +1,20 @@
+# liste chaînée triée ; 0 est la tête
+k N, 8000 t
+z VAL, N t  z SUIV, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v I, 1 t
+  w l I, N t
+    v X, c ALEA, 100000 t  v P, 0 t
+    w b z SUIV, P, l z VAL, z SUIV, P, X t  v P, z SUIV, P t  e
+    v z VAL, I, X t  v z SUIV, I, z SUIV, P t  v z SUIV, P, I t
+    v I, a I, 1 t
+  e
+  v S, 0 t  v K, 1 t  v P, z SUIV, 0 t
+  w P t
+    v S, h a S, m K, h z VAL, P, 1000, 1000003 t
+    v K, a K, 1 t  v P, z SUIV, P t
+  e
+  p S t
+e

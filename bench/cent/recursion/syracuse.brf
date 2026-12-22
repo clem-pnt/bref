@@ -1,0 +1,10 @@
+f LONGUEUR, N t
+  i q N, 1 t  r 1 t  e
+  i h N, 2 t  r a 1, c LONGUEUR, a m 3, N, 1 t  e
+  r a 1, c LONGUEUR, d N, 2 t
+e
+f MAIN t
+  v S, 0 t  v I, 1 t
+  w l I, 110000 t  v S, a S, c LONGUEUR, I t  v I, a I, 1 t  e
+  p S t
+e

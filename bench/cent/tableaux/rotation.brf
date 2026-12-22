@@ -1,0 +1,21 @@
+k N, 100000 t
+z T, N t
+f RETOURNER, I, J t
+  w l I, J t
+    v X, z T, I t
+    v z T, I, z T, J t  v z T, J, X t
+    v I, a I, 1 t  v J, s J, 1 t
+  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z T, I, I t  v I, a I, 1 t  e
+  v K, 1 t
+  w l K, 200 t
+    c RETOURNER, 0, s K, 1 t
+    c RETOURNER, K, s N, 1 t
+    c RETOURNER, 0, s N, 1 t
+    v K, a K, 1 t
+  e
+  p z T, 0 t  p z T, 777 t
+e

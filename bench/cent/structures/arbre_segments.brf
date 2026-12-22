@@ -1,0 +1,33 @@
+k N, 65536 t
+z A, m 2, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MIN, X, Y t  i l X, Y t  r X t  e  r Y t  e
+f CHANGER, I, X t
+  v I, a I, N t  v z A, I, X t
+  w l 1, I t
+    v I, d I, 2 t
+    v z A, I, c MIN, z A, m 2, I, z A, a m 2, I, 1 t
+  e
+e
+f MINIMUM, G, D t
+  v R, 1000000 t  v G, a G, N t  v D, a D, N t
+  w l G, D t
+    i h G, 2 t  v R, c MIN, R, z A, G t  v G, a G, 1 t  e
+    i h D, 2 t  v D, s D, 1 t  v R, c MIN, R, z A, D t  e
+    v G, d G, 2 t  v D, d D, 2 t
+  e
+  r R t
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  c CHANGER, I, c ALEA, 1000000 t  v I, a I, 1 t  e
+  v S, 0 t  v I, 0 t
+  w l I, 200000 t
+    c CHANGER, c ALEA, N, c ALEA, 1000000 t
+    v G, c ALEA, 60000 t
+    v S, h a S, c MINIMUM, G, a G, a 1, c ALEA, 5000, 1000003 t
+    v I, a I, 1 t
+  e
+  p S t
+e

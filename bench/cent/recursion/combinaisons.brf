@@ -1,0 +1,5 @@
+f COMB, N, K t
+  i o n K, q N, K t  r 1 t  e
+  r a c COMB, s N, 1, s K, 1, c COMB, s N, 1, K t
+e
+f MAIN t  p c COMB, 27, 12 t  e

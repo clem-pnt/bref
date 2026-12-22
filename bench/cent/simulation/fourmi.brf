@@ -1,0 +1,17 @@
+k N, 256 t
+z G, m N, N t
+f MAIN t
+  v X, 128 t  v Y, 128 t  v DX, 0 t  v DY, 1 t  v I, 0 t
+  w l I, 5000000 t
+    v C, a m Y, N, X t  v T, DX t
+    i z G, C t  v DX, DY t    v DY, u T t
+    y           v DX, u DY t  v DY, T t
+    e
+    v z G, C, n z G, C t
+    v X, h a a X, DX, N, N t  v Y, h a a Y, DY, N, N t
+    v I, a I, 1 t
+  e
+  v S, 0 t  v I, 0 t
+  w l I, m N, N t  v S, a S, z G, I t  v I, a I, 1 t  e
+  p S t  p X t  p Y t
+e

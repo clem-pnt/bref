@@ -1,5 +1,5 @@
 def main():
-    N = 8000
+    N = 36000
     t = []
     x = 1
     for i in range(N):
@@ -12,6 +12,6 @@ def main():
             t[j] = t[j - 1]
             j -= 1
         t[j] = x
-    print(t[0], t[4000], t[7999], sep='\n')
+    print(t[0], t[18000], t[35999], sep='\n')
 
 main()

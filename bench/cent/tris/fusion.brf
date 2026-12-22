@@ -1,0 +1,31 @@
+k N, 300000 t
+z T, N t  z U, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f TRIER, G, D t
+  i l s D, G, 2 t  r 0 t  e
+  v M, d a G, D, 2 t
+  c TRIER, G, M t
+  c TRIER, M, D t
+  v I, G t  v J, M t  v K, G t
+  w l K, D t
+    i o q J, D, b l I, M, n l z T, J, z T, I t  v z U, K, z T, I t  v I, a I, 1 t
+    y                                           v z U, K, z T, J t  v J, a J, 1 t
+    e
+    v K, a K, 1 t
+  e
+  v K, G t
+  w l K, D t  v z T, K, z U, K t  v K, a K, 1 t  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z T, I, c ALEA, 1000000 t  v I, a I, 1 t  e
+  c TRIER, 0, N t
+  v S, 0 t  v I, 1 t
+  w l I, N t
+    i l z T, I, z T, s I, 1 t  p"mal trié\n" t  q 1 t  e
+    v S, h a m S, 31, z T, I, 1000003 t
+    v I, a I, 1 t
+  e
+  p S t
+e

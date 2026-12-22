@@ -1,0 +1,14 @@
+k N, 5000 t
+z L, N t
+f MAIN t
+  v z L, 0, 1 t  v I, 1 t
+  w l I, N t
+    v J, I t
+    w l 0, J t
+      v z L, J, h a z L, J, z L, s J, 1, 10007 t
+      v J, s J, 1 t
+    e
+    v I, a I, 1 t
+  e
+  p z L, 2500 t  p z L, 17 t
+e

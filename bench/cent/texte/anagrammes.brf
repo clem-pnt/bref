@@ -1,0 +1,32 @@
+z NA, 26 t  z NB, 26 t
+k N, 200000 t
+z T, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v I, 0 t
+  w l I, N t
+    v z T, I, a 65, c ALEA, 4 t
+    v I, a I, 1 t
+  e
+  v TROUVES, 0 t  v TOUR, 0 t
+  w l TOUR, 5 t
+    v L, a 5, TOUR t  v I, L t
+    w l I, s N, L t
+      v K, 0 t
+      w l K, 26 t  v z NA, K, 0 t  v z NB, K, 0 t  v K, a K, 1 t  e
+      v K, 0 t
+      w l K, L t
+        v A, h z T, K, 26 t  v B, h z T, a I, K, 26 t
+        v z NA, A, a z NA, A, 1 t  v z NB, B, a z NB, B, 1 t
+        v K, a K, 1 t
+      e
+      v K, 0 t
+      w b l K, 26, q z NA, K, z NB, K t  v K, a K, 1 t  e
+      v TROUVES, a TROUVES, q K, 26 t
+      v I, a I, 1 t
+    e
+    v TOUR, a TOUR, 1 t
+  e
+  p TROUVES t
+e

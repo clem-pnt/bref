@@ -1,0 +1,5 @@
+f TAK, X, Y, Z t
+  i n l Y, X t  r Z t  e
+  r c TAK, c TAK, s X, 1, Y, Z, c TAK, s Y, 1, Z, X, c TAK, s Z, 1, X, Y t
+e
+f MAIN t  p c TAK, 27, 18, 9 t  e

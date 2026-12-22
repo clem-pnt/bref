@@ -1,0 +1,17 @@
+z H, 256 t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v I, 0 t
+  w l I, 3000000 t
+    v X, h a c ALEA, 256, c ALEA, 256, 256 t
+    v z H, X, a z H, X, 1 t
+    v I, a I, 1 t
+  e
+  v MAX, 0 t  v I, 0 t
+  w l I, 256 t
+    i l z H, MAX, z H, I t  v MAX, I t  e
+    v I, a I, 1 t
+  e
+  p MAX t  p z H, MAX t
+e

@@ -1,5 +1,5 @@
 #include <stdio.h>
-#define N 8000
+#define N 36000
 static int t[N];
 int main(void) {
     int x = 1;
@@ -16,5 +16,5 @@ int main(void) {
         }
         t[j] = x;
     }
-    printf("%d\n%d\n%d\n", t[0], t[4000], t[7999]);
+    printf("%d\n%d\n%d\n", t[0], t[18000], t[35999]);
 }

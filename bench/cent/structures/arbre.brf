@@ -1,0 +1,31 @@
+k N, 100000 t
+z CLE, N t  z GAUCHE, N t  z DROITE, N t  v g NB, 1 t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f INSERER, X t
+  v P, 0 t
+  w 1 t
+    i q z CLE, P, X t  r 0 t  e
+    i l X, z CLE, P t
+      i n z GAUCHE, P t  v z GAUCHE, P, g NB t  j t  e
+      v P, z GAUCHE, P t
+    y
+      i n z DROITE, P t  v z DROITE, P, g NB t  j t  e
+      v P, z DROITE, P t
+    e
+  e
+  v z CLE, g NB, X t  v g NB, a g NB, 1 t
+  r 1 t
+e
+f HAUTEUR, P t
+  v A, 0 t  v B, 0 t
+  i z GAUCHE, P t  v A, c HAUTEUR, z GAUCHE, P t  e
+  i z DROITE, P t  v B, c HAUTEUR, z DROITE, P t  e
+  i l A, B t  r a B, 1 t  e
+  r a A, 1 t
+e
+f MAIN t
+  v z CLE, 0, 500000 t  v I, 1 t
+  w l I, N t  c INSERER, c ALEA, 1000000 t  v I, a I, 1 t  e
+  p g NB t  p c HAUTEUR, 0 t
+e

@@ -1,0 +1,13 @@
+f PGCD, A, B t
+  w B t  v R, h A, B t  v A, B t  v B, R t  e
+  r A t
+e
+f MAIN t
+  v S, 0 t  v I, 1 t
+  w l I, 1500 t
+    v J, 1 t
+    w l J, 1000 t  v S, a S, c PGCD, I, J t  v J, a J, 1 t  e
+    v I, a I, 1 t
+  e
+  p S t
+e

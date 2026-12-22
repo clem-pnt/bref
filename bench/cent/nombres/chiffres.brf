@@ -1,0 +1,13 @@
+f SOMME, N t
+  v S, 0 t
+  w N t  v S, a S, h N, 10 t  v N, d N, 10 t  e
+  r S t
+e
+f MAIN t
+  v NB, 0 t  v I, 1 t
+  w l I, 2000000 t
+    i n h I, c SOMME, I t  v NB, a NB, 1 t  e
+    v I, a I, 1 t
+  e
+  p NB t
+e

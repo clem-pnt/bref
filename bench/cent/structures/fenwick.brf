@@ -1,0 +1,21 @@
+k N, 100001 t
+z F, N t  z PAS, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f AJOUTER, I, X t  w l I, N t  v z F, I, a z F, I, X t  v I, a I, z PAS, I t  e  e
+f SOMME, I t  v S, 0 t  w I t  v S, a S, z F, I t  v I, s I, z PAS, I t  e  r S t  e
+f MAIN t
+  v I, 1 t
+  w l I, N t
+    v P, 1 t
+    w n h I, m 2, P t  v P, m P, 2 t  e
+    v z PAS, I, P t  v I, a I, 1 t
+  e
+  v S, 0 t  v I, 0 t
+  w l I, 500000 t
+    c AJOUTER, a 1, c ALEA, 100000, c ALEA, 10 t
+    v S, h a S, c SOMME, a 1, c ALEA, 100000, 1000003 t
+    v I, a I, 1 t
+  e
+  p S t
+e

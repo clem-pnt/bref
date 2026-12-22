@@ -1,0 +1,15 @@
+k N, 1500 t
+f MAIN t
+  v NB, 0 t  v A, 1 t
+  w l A, N t
+    v B, A t
+    w l B, N t
+      v C, B t
+      w l m C, C, a m A, A, m B, B t  v C, a C, 1 t  e
+      i b l C, N, q m C, C, a m A, A, m B, B t  v NB, a NB, 1 t  e
+      v B, a B, 1 t
+    e
+    v A, a A, 1 t
+  e
+  p NB t
+e

@@ -1,0 +1,27 @@
+k N, 1000 t
+z X, N t  z Y, N t  z VX, N t  z VY, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f AVANCER, I t
+  v z X, I, a z X, I, z VX, I t
+  v z Y, I, a z Y, I, z VY, I t
+  i o l z X, I, 0, l 9999, z X, I t  v z VX, I, u z VX, I t  v z X, I, a z X, I, m 2, z VX, I t  e
+  i o l z Y, I, 0, l 9999, z Y, I t  v z VY, I, u z VY, I t  v z Y, I, a z Y, I, m 2, z VY, I t  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t
+    v z X, I, c ALEA, 10000 t  v z Y, I, c ALEA, 10000 t
+    v z VX, I, s c ALEA, 41, 20 t  v z VY, I, s c ALEA, 41, 20 t
+    v I, a I, 1 t
+  e
+  v TOUR, 0 t
+  w l TOUR, 12000 t
+    v I, 0 t
+    w l I, N t  c AVANCER, I t  v I, a I, 1 t  e
+    v TOUR, a TOUR, 1 t
+  e
+  v S, 0 t  v I, 0 t
+  w l I, N t  v S, a S, s z X, I, z Y, I t  v I, a I, 1 t  e
+  p S t
+e

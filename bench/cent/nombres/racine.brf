@@ -1,0 +1,11 @@
+f RACINE, N t
+  i l N, 2 t  r N t  e
+  v X, N t  v Y, d a N, 1, 2 t
+  w l Y, X t  v X, Y t  v Y, d a X, d N, X, 2 t  e
+  r X t
+e
+f MAIN t
+  v S, 0 t  v I, 0 t
+  w l I, 400000 t  v S, h a S, c RACINE, m I, 1000, 1000003 t  v I, a I, 1 t  e
+  p S t
+e

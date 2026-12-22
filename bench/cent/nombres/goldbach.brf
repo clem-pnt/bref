@@ -1,0 +1,22 @@
+k N, 20000 t
+z COMPOSE, N t
+f MAIN t
+  v I, 2 t
+  w l I, N t
+    i n z COMPOSE, I t
+      v J, a I, I t
+      w l J, N t  v z COMPOSE, J, 1 t  v J, a J, I t  e
+    e
+    v I, a I, 1 t
+  e
+  v S, 0 t  v I, 4 t
+  w l I, N t
+    v P, 2 t
+    w n l d I, 2, P t
+      i n o z COMPOSE, P, z COMPOSE, s I, P t  v S, a S, 1 t  e
+      v P, a P, 1 t
+    e
+    v I, a I, 2 t
+  e
+  p S t
+e

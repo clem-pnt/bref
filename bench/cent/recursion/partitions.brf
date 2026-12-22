@@ -1,0 +1,6 @@
+f P, N, M t
+  i n N t  r 1 t  e
+  i o l N, 0, n M t  r 0 t  e
+  r a c P, N, s M, 1, c P, s N, M, M t
+e
+f MAIN t  p c P, 75, 75 t  e

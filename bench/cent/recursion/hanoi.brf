@@ -1,0 +1,16 @@
+v g NB, 0 t
+z TOUR, 4 t
+f DEPLACER, N, A, B, C t
+  i N t
+    c DEPLACER, s N, 1, A, C, B t
+    v z TOUR, A, s z TOUR, A, 1 t
+    v z TOUR, B, a z TOUR, B, 1 t
+    v g NB, a g NB, 1 t
+    c DEPLACER, s N, 1, C, B, A t
+  e
+e
+f MAIN t
+  v z TOUR, 1, 23 t
+  c DEPLACER, 23, 1, 2, 3 t
+  p g NB t  p z TOUR, 2 t
+e

@@ -1,0 +1,24 @@
+z C, 32 t
+f ECRIRE, N, BASE t
+  v K, 0 t
+  w N t  v z C, K, h N, BASE t  v N, d N, BASE t  v K, a K, 1 t  e
+  r K t
+e
+f LIRE, K, BASE t
+  v N, 0 t
+  w K t  v K, s K, 1 t  v N, a m N, BASE, z C, K t  e
+  r N t
+e
+f MAIN t
+  v S, 0 t  v I, 1 t
+  w l I, 40000 t
+    v B, 2 t
+    w l B, 17 t
+      v L, c ECRIRE, m I, 50000, B t
+      v S, h a S, a L, h c LIRE, L, B, 1000, 1000003 t
+      v B, a B, 1 t
+    e
+    v I, a I, 1 t
+  e
+  p S t
+e

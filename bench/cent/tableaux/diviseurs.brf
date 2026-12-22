@@ -1,0 +1,17 @@
+k N, 1000000 t
+z S, N t
+f MAIN t
+  v I, 1 t
+  w l I, N t
+    v J, m I, 2 t
+    w l J, N t  v z S, J, a z S, J, I t  v J, a J, I t  e
+    v I, a I, 1 t
+  e
+  v NB, 0 t  v I, 1 t
+  w l I, N t
+    v X, z S, I t
+    i b l I, X, b l X, N, q z S, X, I t  v NB, a NB, 1 t  e
+    v I, a I, 1 t
+  e
+  p NB t
+e

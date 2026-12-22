@@ -1,0 +1,16 @@
+k N, 100000 t
+z T, N t
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z T, I, h I, 10 t  v I, a I, 1 t  e
+  v TOUR, 0 t
+  w l TOUR, 200 t
+    v I, 1 t
+    w l I, N t
+      v z T, I, h a z T, I, z T, s I, 1, 1000 t
+      v I, a I, 1 t
+    e
+    v TOUR, a TOUR, 1 t
+  e
+  p z T, s N, 1 t
+e

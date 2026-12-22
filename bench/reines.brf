@@ -1,0 +1,16 @@
+k N, 12 t
+z COL, N t  z DA, m 2, N t  z DB, m 2, N t
+f POSER, L t
+  i q L, N t  r 1 t  e
+  v NB, 0 t  v C, 0 t
+  w l C, N t
+    i n o z COL, C, o z DA, a L, C, z DB, a s L, C, N t
+      v z COL, C, 1 t  v z DA, a L, C, 1 t  v z DB, a s L, C, N, 1 t
+      v NB, a NB, c POSER, a L, 1 t
+      v z COL, C, 0 t  v z DA, a L, C, 0 t  v z DB, a s L, C, N, 0 t
+    e
+    v C, a C, 1 t
+  e
+  r NB t
+e
+f MAIN t  p c POSER, 0 t  e

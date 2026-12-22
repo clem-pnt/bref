@@ -1,0 +1,11 @@
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v NB, 0 t  v I, 0 t
+  w l I, 3000000 t
+    v X, c ALEA, 10000 t  v Y, c ALEA, 10000 t
+    v NB, a NB, l a m X, X, m Y, Y, 100000000 t
+    v I, a I, 1 t
+  e
+  p NB t
+e

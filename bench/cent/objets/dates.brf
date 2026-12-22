@@ -1,0 +1,24 @@
+v g J, 1 t  v g M, 1 t  v g A, 1900 t
+f BISSEXTILE, A t  r b n h A, 4, o h A, 100, n h A, 400 t  e
+f DUREE, M, A t
+  i q M, 2 t  r a 28, c BISSEXTILE, A t  e
+  i o q M, 4, o q M, 6, o q M, 9, q M, 11 t  r 30 t  e
+  r 31 t
+e
+f LENDEMAIN t
+  v g J, a g J, 1 t
+  i l c DUREE, g M, g A, g J t
+    v g J, 1 t  v g M, a g M, 1 t
+    i q g M, 13 t  v g M, 1 t  v g A, a g A, 1 t  e
+  e
+e
+f MAIN t
+  v VENDREDIS, 0 t  v SEMAINE, 0 t  v I, 0 t
+  w l I, 9000000 t
+    i b q g J, 13, q SEMAINE, 4 t  v VENDREDIS, a VENDREDIS, 1 t  e
+    c LENDEMAIN t
+    v SEMAINE, h a SEMAINE, 1, 7 t
+    v I, a I, 1 t
+  e
+  p VENDREDIS t  p g J t  p g M t  p g A t
+e

@@ -1,0 +1,6 @@
+f A, M, N t
+  i n M t  r a N, 1 t  e
+  i n N t  r c A, s M, 1, 1 t  e
+  r c A, s M, 1, c A, M, s N, 1 t
+e
+f MAIN t  p c A, 3, 10 t  e

@@ -1,0 +1,9 @@
+# beaucoup de sorties : nombres et caractères
+f MAIN t
+  v I, 0 t
+  w l I, 300000 t
+    p m I, 7 t
+    pt a 65, h I, 26 t  pt 32 t  pt a 97, h I, 26 t  pt 10 t
+    v I, a I, 1 t
+  e
+e

@@ -1,0 +1,34 @@
+z U, 500000 t  z NB, 101 t
+k N, 500000 t
+z T, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z T, I, c ALEA, 1000000 t  v I, a I, 1 t  e
+  v P, 1 t
+  w l P, 1000000 t
+    v I, 0 t
+    w l I, 101 t  v z NB, I, 0 t  v I, a I, 1 t  e
+    v I, 0 t
+    w l I, N t  v C, a 1, h d z T, I, P, 100 t  v z NB, C, a z NB, C, 1 t  v I, a I, 1 t  e
+    v I, 1 t
+    w l I, 101 t  v z NB, I, a z NB, I, z NB, s I, 1 t  v I, a I, 1 t  e
+    v I, 0 t
+    w l I, N t
+      v C, h d z T, I, P, 100 t
+      v z U, z NB, C, z T, I t  v z NB, C, a z NB, C, 1 t
+      v I, a I, 1 t
+    e
+    v I, 0 t
+    w l I, N t  v z T, I, z U, I t  v I, a I, 1 t  e
+    v P, m P, 100 t
+  e
+  v S, 0 t  v I, 1 t
+  w l I, N t
+    i l z T, I, z T, s I, 1 t  p"mal trié\n" t  q 1 t  e
+    v S, h a m S, 31, z T, I, 1000003 t
+    v I, a I, 1 t
+  e
+  p S t
+e

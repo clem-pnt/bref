@@ -1,0 +1,14 @@
+k N, 200000 t
+z SUIV, N t
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z SUIV, I, h a I, 1, N t  v I, a I, 1 t  e
+  v P, s N, 1 t  v RESTE, N t
+  w l 1, RESTE t
+    v K, 1 t
+    w l K, 50 t  v P, z SUIV, P t  v K, a K, 1 t  e
+    v z SUIV, P, z SUIV, z SUIV, P t
+    v RESTE, s RESTE, 1 t
+  e
+  p P t
+e

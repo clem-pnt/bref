@@ -1,0 +1,12 @@
+f MAIN t
+  v N, 2 t
+  w l N, 9000 t
+    v S, 1 t  v D, 2 t
+    w n l d N, 2, D t
+      i n h N, D t  v S, a S, D t  e
+      v D, a D, 1 t
+    e
+    i q S, N t  p N t  e
+    v N, a N, 1 t
+  e
+e

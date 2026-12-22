@@ -1,0 +1,21 @@
+k N, 200 t
+z A, m N, N t  z B, m N, N t
+f ETAPE, z DE, z VERS t
+  v Y, 1 t
+  w l Y, s N, 1 t
+    v X, 1 t
+    w l X, s N, 1 t
+      v C, a m Y, N, X t
+      v z VERS, C, d a a z DE, s C, 1, z DE, a C, 1, a z DE, s C, N, z DE, a C, N, 4 t
+      v X, a X, 1 t
+    e
+    v Y, a Y, 1 t
+  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z A, I, 1000000 t  v z B, I, 1000000 t  v I, a I, 1 t  e
+  v TOUR, 0 t
+  w l TOUR, 250 t  c ETAPE, z A, z B t  c ETAPE, z B, z A t  v TOUR, a TOUR, 1 t  e
+  p z A, a m 20, N, 100 t  p z A, a m 5, N, 7 t
+e

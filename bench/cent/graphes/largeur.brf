@@ -1,0 +1,30 @@
+k N, 300 t
+z MUR, m N, N t  z D, m N, N t  z F, m N, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+v g FIN, 0 t
+f VOIR, C, DIST t
+  i o z MUR, C, z D, C t  r 0 t  e
+  v z D, C, DIST t  v z F, g FIN, C t  v g FIN, a g FIN, 1 t
+e
+f MAIN t
+  v S, 0 t  v TOUR, 0 t
+  w l TOUR, 15 t
+    v I, 0 t
+    w l I, m N, N t
+      v X, h I, N t  v Y, d I, N t
+      v z D, I, 0 t
+      v z MUR, I, o o n X, n Y, o o q X, s N, 1, q Y, s N, 1, l c ALEA, 100, 25 t
+      v I, a I, 1 t
+    e
+    v g FIN, 0 t  v DEBUT, 0 t
+    v z MUR, a N, 1, 0 t
+    c VOIR, a N, 1, 1 t
+    w l DEBUT, g FIN t
+      v C, z F, DEBUT t  v DEBUT, a DEBUT, 1 t  v K, a z D, C, 1 t
+      c VOIR, a C, 1, K t  c VOIR, s C, 1, K t  c VOIR, a C, N, K t  c VOIR, s C, N, K t
+    e
+    v S, a S, z D, C t  v TOUR, a TOUR, 1 t
+  e
+  p S t
+e

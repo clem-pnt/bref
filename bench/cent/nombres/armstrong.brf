@@ -1,0 +1,15 @@
+f MAIN t
+  v N, 1 t
+  w l N, 1000000 t
+    v L, 0 t  v X, N t
+    w X t  v L, a L, 1 t  v X, d X, 10 t  e
+    v S, 0 t  v X, N t
+    w X t
+      v C, h X, 10 t  v P, 1 t  v K, 0 t
+      w l K, L t  v P, m P, C t  v K, a K, 1 t  e
+      v S, a S, P t  v X, d X, 10 t
+    e
+    i q S, N t  p N t  e
+    v N, a N, 1 t
+  e
+e

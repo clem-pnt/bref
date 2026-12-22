@@ -1,0 +1,23 @@
+# virgule fixe : 4096 vaut 1
+k L, 600 t  k H, 400 t  k UN, 4096 t
+f POINT, A, B t
+  v X, 0 t  v Y, 0 t  v N, 0 t
+  w b l N, 200, l a m X, X, m Y, Y, m 4, m UN, UN t
+    v Z, a d s m X, X, m Y, Y, UN, A t
+    v Y, a d m m 2, X, Y, UN, B t
+    v X, Z t  v N, a N, 1 t
+  e
+  r N t
+e
+f MAIN t
+  v S, 0 t  v J, 0 t
+  w l J, H t
+    v I, 0 t
+    w l I, L t
+      v S, a S, c POINT, s d m I, m 3, UN, L, m 2, UN, s d m J, m 2, UN, H, UN t
+      v I, a I, 1 t
+    e
+    v J, a J, 1 t
+  e
+  p S t
+e

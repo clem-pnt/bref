@@ -1,0 +1,13 @@
+k CIBLE, 1000000 t
+z PIECE, 8 t  z F, a CIBLE, 1 t
+f MAIN t
+  v z PIECE, 0, 1 t  v z PIECE, 1, 2 t  v z PIECE, 2, 5 t  v z PIECE, 3, 10 t
+  v z PIECE, 4, 20 t  v z PIECE, 5, 50 t  v z PIECE, 6, 100 t  v z PIECE, 7, 200 t
+  v z F, 0, 1 t  v I, 0 t
+  w l I, 8 t
+    v P, z PIECE, I t  v C, P t
+    w n l CIBLE, C t  v z F, C, h a z F, C, z F, s C, P, 1000003 t  v C, a C, 1 t  e
+    v I, a I, 1 t
+  e
+  p z F, CIBLE t
+e

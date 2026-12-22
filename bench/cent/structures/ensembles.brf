@@ -1,0 +1,23 @@
+k N, 200000 t
+z PERE, N t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f RACINE, X t
+  w x z PERE, X, X t  v z PERE, X, z PERE, z PERE, X t  v X, z PERE, X t  e
+  r X t
+e
+f MAIN t
+  v TOTAL, 0 t  v TOUR, 0 t
+  w l TOUR, 4 t
+    v I, 0 t
+    w l I, N t  v z PERE, I, I t  v I, a I, 1 t  e
+    v NB, N t  v I, 0 t
+    w l I, 200000 t
+      v A, c RACINE, c ALEA, N t  v B, c RACINE, c ALEA, N t
+      i x A, B t  v z PERE, A, B t  v NB, s NB, 1 t  e
+      v I, a I, 1 t
+    e
+    v TOTAL, a TOTAL, NB t  v TOUR, a TOUR, 1 t
+  e
+  p TOTAL t
+e

@@ -1,0 +1,19 @@
+k N, 500 t
+z STOCK, N t  z PRIX, N t  z VENDUS, N t
+v g CAISSE, 0 t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f VENDRE, A, Q t
+  i l z STOCK, A, Q t  v Q, z STOCK, A t  e
+  v z STOCK, A, s z STOCK, A, Q t
+  v z VENDUS, A, a z VENDUS, A, Q t
+  v g CAISSE, h a g CAISSE, m Q, z PRIX, A, 1000003 t
+  i l z STOCK, A, 10 t  v z STOCK, A, a z STOCK, A, 100 t  e
+e
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z STOCK, I, 50 t  v z PRIX, I, a 1, c ALEA, 99 t  v I, a I, 1 t  e
+  v I, 0 t
+  w l I, 2000000 t  c VENDRE, c ALEA, N, a 1, c ALEA, 20 t  v I, a I, 1 t  e
+  p g CAISSE t  p z VENDUS, 42 t
+e

@@ -1,0 +1,32 @@
+k MAX, 100000 t
+z T, MAX t  v g NB, 0 t
+v g GRAINE, 1 t
+f ALEA, SOUS t  v g GRAINE, h a m g GRAINE, 1103, 12345, 1000003 t  r h g GRAINE, SOUS t  e
+f AJOUTER, X t
+  v I, g NB t  v g NB, a g NB, 1 t
+  w b I, l X, z T, d s I, 1, 2 t  v z T, I, z T, d s I, 1, 2 t  v I, d s I, 1, 2 t  e
+  v z T, I, X t
+e
+f RETIRER t
+  v MIN, z T, 0 t  v g NB, s g NB, 1 t  v X, z T, g NB t  v I, 0 t
+  w l a m 2, I, 1, g NB t
+    v F, a m 2, I, 1 t
+    i b l a F, 1, g NB, l z T, a F, 1, z T, F t  v F, a F, 1 t  e
+    i n l z T, F, X t  j t  e
+    v z T, I, z T, F t  v I, F t
+  e
+  v z T, I, X t
+  r MIN t
+e
+f MAIN t
+  v I, 0 t
+  w l I, 50000 t  c AJOUTER, c ALEA, 1000000 t  v I, a I, 1 t  e
+  v S, 0 t  v I, 0 t
+  w l I, 200000 t
+    v X, c RETIRER t
+    v S, h a S, X, 1000003 t
+    c AJOUTER, a X, c ALEA, 10000 t
+    v I, a I, 1 t
+  e
+  p S t
+e
