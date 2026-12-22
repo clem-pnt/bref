@@ -1,0 +1,24 @@
+k N, 200 t
+z A, m N, N t  z B, m N, N t  z C, m N, N t
+f MAIN t
+  v I, 0 t
+  w l I, m N, N t
+    v z A, I, h I, 7 t  v z B, I, h I, 11 t  v I, a I, 1 t
+  e
+  v I, 0 t
+  w l I, N t
+    v J, 0 t
+    w l J, N t
+      v S, 0 t  v K, 0 t
+      w l K, N t
+        v S, a S, m z A, a m I, N, K, z B, a m K, N, J t
+        v K, a K, 1 t
+      e
+      v z C, a m I, N, J, S t  v J, a J, 1 t
+    e
+    v I, a I, 1 t
+  e
+  v S, 0 t  v I, 0 t
+  w l I, m N, N t  v S, a S, z C, I t  v I, a I, 1 t  e
+  p S t
+e

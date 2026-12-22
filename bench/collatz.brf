@@ -1,0 +1,13 @@
+f MAIN t
+  v MAX, 0 t  v QUI, 0 t  v I, 1 t
+  w l I, 100000 t
+    v N, I t  v L, 1 t
+    w x N, 1 t
+      i h N, 2 t  v N, a m 3, N, 1 t  y  v N, d N, 2 t  e
+      v L, a L, 1 t
+    e
+    i l MAX, L t  v MAX, L t  v QUI, I t  e
+    v I, a I, 1 t
+  e
+  p QUI t  p MAX t
+e

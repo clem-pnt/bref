@@ -1,0 +1,18 @@
+k N, 8000 t
+z T, N t
+f MAIN t
+  v X, 1 t  v I, 0 t
+  w l I, N t
+    v X, h a m X, 75, 74, 65537 t
+    v z T, I, X t  v I, a I, 1 t
+  e
+  v I, 1 t
+  w l I, N t
+    v X, z T, I t  v J, I t
+    w b l 0, J, l X, z T, s J, 1 t
+      v z T, J, z T, s J, 1 t  v J, s J, 1 t
+    e
+    v z T, J, X t  v I, a I, 1 t
+  e
+  p z T, 0 t  p z T, 4000 t  p z T, 7999 t
+e

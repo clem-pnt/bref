@@ -51,13 +51,44 @@ source, recommence, et vérifie que les deux derniers résultats sont identiques
 fonctions de base (afficher, lire, tirer au hasard) sont du code machine recopié depuis
 `gen_asm.py`.
 
+## Vitesse
+
+Cinq petits programmes, écrits de la même façon en C, en Bref et en Python. Temps médian en
+millisecondes, lancement compris, sur un Ryzen 5 4600G avec gcc 13.3 (`-O2`) et Python 3.12 :
+
+                  C      Bref     --elf     brefc    Python
+    fib          24        28        66       111      1994
+    crible      186       173       185       206       978
+    tri         9.9       8.6        16        37      1116
+    matrices    3.1       3.5       9.4        16       662
+    collatz      17        17        29        87       683
+
+« Bref » passe par gcc, donc il va à peu près aussi vite que le C ; les écarts de quelques
+pour cent ne veulent rien dire. Les indices de tableaux sont vérifiés en Bref, pas en C.
+
+Sans gcc, on perd en vitesse mais on gagne ailleurs :
+
+                         C      Bref     --elf     brefc
+    compiler (ms)       50        55       2.8       1.2
+    exécutable (o)   16000     16034      1519      1739
+
+La taille du source, en caractères, une fois les espaces et les commentaires retirés :
+
+                  C      Bref
+    fib         115        53
+    crible      182       118
+    tri         247       169
+    matrices    281       214
+    collatz     183       127
+
+Pour refaire les mesures : `python3 bench/bench.py` (une quarantaine de secondes).
+
 ## Limites
 
 - Pas de nombres à virgule, pas de chaînes en dehors de l'affichage, pas de fichiers.
 - Les tableaux ont une taille fixe, choisie à la compilation.
 - `--asm`, `--elf` et `brefc` ne visent que Linux x86-64. Ailleurs, il faut passer par le C.
-- Le code produit sans gcc est plus lent : 1,6 à 2,5 fois sur mes deux essais de calcul,
-  davantage avec `brefc`, qui n'optimise rien.
+- Le code produit sans gcc est plus lent, surtout avec `brefc`, qui n'optimise rien.
 - clang devrait marcher, mais je n'ai testé qu'avec gcc.
 
 ## Tests

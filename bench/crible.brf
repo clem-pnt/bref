@@ -1,0 +1,14 @@
+k MAX, 5000000 t
+z BARRE, MAX t
+f MAIN t
+  v NB, 0 t  v I, 2 t
+  w l I, MAX t
+    i n z BARRE, I t
+      v NB, a NB, 1 t
+      v J, a I, I t
+      w l J, MAX t  v z BARRE, J, 1 t  v J, a J, I t  e
+    e
+    v I, a I, 1 t
+  e
+  p NB t
+e
