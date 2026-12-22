@@ -18,7 +18,7 @@ sys.path.insert(0, RACINE)
 import amorce, bref
 
 REGLAGE = ['fib', 'crible', 'tri', 'matrices', 'collatz']        # ont servi à régler les optimisations
-NEUFS = ['reines', 'mandelbrot', 'hachage', 'distance']         # ajoutés ensuite ; les appels récursifs ont été revus depuis
+NEUFS = ['reines', 'mandelbrot', 'hachage', 'distance']         # ajoutés ensuite ; le compilateur a été revu depuis
 PROGRAMMES = REGLAGE + NEUFS
 SERIES, SERIES_PYTHON, SERIES_COMPILATION = 15, 3, 15     # Python est trop lent pour 15 séries
 OCCUPATION_MAX = 5                                        # % du processeur, avant de commencer

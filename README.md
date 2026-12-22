@@ -160,27 +160,29 @@ chiffres disent combien de fois le temps du C il faut, en moyenne.
 
 | | programmes | Bref | Bref `--elf` | `brefc` |
 |---|--:|--:|--:|--:|
-| tris | 9 | 1,01 | 0,90 | 1,46 |
-| texte | 9 | 1,01 | 1,13 | 1,70 |
-| listes, arbres, files… | 10 | 1,02 | 1,19 | 1,52 |
+| tris | 9 | 1,02 | 0,90 | 1,45 |
+| texte | 9 | 1,01 | 1,11 | 1,70 |
+| listes, arbres, files… | 10 | 1,00 | 1,18 | 1,51 |
 | graphes | 8 | 1,02 | 1,19 | 1,84 |
-| nombres | 10 | 0,99 | 1,22 | 1,97 |
-| simulation | 9 | 1,07 | 1,35 | 1,97 |
-| tableaux | 11 | 1,05 | 1,30 | 2,41 |
-| programmation dynamique | 8 | 1,06 | 1,39 | 2,40 |
-| récursion | 10 | 1,16 | 1,42 | 3,61 |
-| objets | 9 | 1,09 | 1,45 | 2,64 |
-| **ensemble** | **93** | **1,05** | **1,24** | **2,09** |
+| nombres | 10 | 0,98 | 1,22 | 1,96 |
+| simulation | 9 | 1,08 | 1,33 | 1,97 |
+| tableaux | 11 | 1,06 | 1,29 | 2,45 |
+| programmation dynamique | 8 | 1,07 | 1,32 | 2,39 |
+| récursion | 10 | 1,15 | 1,40 | 3,59 |
+| objets | 9 | 1,09 | 1,22 | 2,64 |
+| **ensemble** | **93** | **1,05** | **1,21** | **2,08** |
 
 Là où ça se passe mal :
 
-- `--elf` met 8,8 fois le temps du C sur les produits de vecteurs, et `brefc` 16 fois.
-- Bref avec gcc met 2,3 fois le temps du C sur les particules et les sous-ensembles. Pour les
+- `--elf` met 2,9 fois le temps du C sur les particules, et `brefc` 16 fois sur les produits de
+  vecteurs.
+- Bref avec gcc met 2,2 fois le temps du C sur les particules et les sous-ensembles. Pour les
   sous-ensembles, c'est la vérification des indices ; `--sans-verif` l'enlève.
 - Bref n'a pas d'objets. Dans cette famille, le C a des `struct` et Bref un tableau par champ.
 
-Une partie de ces programmes a servi à améliorer les appels récursifs, ils ne sont donc pas
-tout à fait neutres.
+Une partie de ces programmes a servi à améliorer le compilateur, ils ne sont donc pas tout à fait
+neutres. Ce tableau-ci a été mesuré avec un jeu ouvert à côté ; au calme, le temps du C était le
+même à 1 % près.
 
 </details>
 
