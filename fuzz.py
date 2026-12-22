@@ -44,7 +44,8 @@ class Alea:
 
     def appel(self, p):
         nom, genres = self.r.choice(self.fonctions)
-        return self.app('c' + nom, *['z' + self.r.choice(self.tabs) if g == 'z' else self.expr(p) for g in genres])
+        return self.app('c' + nom, *['z' + self.r.choice(self.tabs) if g == 'z' 
+                                    else self.app('h', self.expr(p), '7') if g == 'p' else self.expr(p) for g in genres])
 
     def indice(self, p):
         r, z = self.r.random(), 'z' + self.r.choice(self.tabs)
@@ -52,6 +53,10 @@ class Alea:
             return self.app(z, self.expr(p - 1))
         if r < .3:
             return z + ',' + str(self.r.randint(0, 6))
+        compteurs = [v for v in self.vars if v[0] == 'C']
+        if r < .6 and compteurs:                        # indices de boucle, au bord des tableaux
+            c, n = self.r.choice(compteurs), str(self.r.randint(0, 3))
+            return self.app(z, self.r.choice([c, f'a{c},{n}', f's{c},{n}', f'a{n},{c}', f'm{c},{n}', f'am{c},3,{c}', f'h{c},4', f'd{c},2']))
         if self.feuille:
             return self.app(z, self.app('b', self.expr(p - 1), self.expr(p - 1)))
         return self.app(z, self.app('cIDX', self.expr(p - 1)))
@@ -92,7 +97,7 @@ class Alea:
             cond = self.app('b', cond, r.choice([f"x{c},3", self.app('o1', self.expr(1)), self.expr(2)]))
         s = f"v{c},0tw{cond}t"
         s += f"v{c},a{c},1t" + self.bloc(p - 1)
-        s += ('i' + self.expr(2) + 'tjte' if r.random() < .4 else '') + self.bloc(p - 1) + 'e'
+        s += ('i' + self.expr(2) + 't' + r.choice(['', f'v{c},{r.randint(3, 12)}t']) + 'jte' if r.random() < .4 else '') + self.bloc(p - 1) + 'e'
         self.boucle -= 1
         self.vars.append(c)
         return s
@@ -102,6 +107,20 @@ class Alea:
 
     def programme(self):
         out = 'kKA,u3tkKB,mKA,KAtzT,sKB,2tzR,KBtkKC,su2147483647,1tvgA,5tvgB,u9tfIDX,XtvX,hX,7tilX,0tvX,aX,7terXtefINCtvgA,agA,1tvgB,sgB,gAtrgBte'
+        for k in range(4):                              # petites fonctions, recopiées par optim.py ; F.. impaires : récursives
+            self.vars, self.tabs, self.feuille = ['N', 'A', 'B'][:self.r.randint(1, 3)], ['T', 'R'], self.r.random() < .6
+            self.boucle, self.nb, self.appels = 0, 0, 1
+            nom, genres = f'G{k}', 'p' * (k % 2) + 'n' * (len(self.vars) - k % 2)
+            out += self.app('f' + nom, *self.vars) + 't'
+            out += self.app('il', 'N', '1') + 'tr' + self.expr(2) + 'te' if k % 2 else ''
+            out += ''.join('i' + self.expr(1) + 'tr' + self.expr(2) + 'te' for _ in range(self.r.randint(0, 1)))
+            fin = self.expr(2)
+            if k % 2:
+                for _ in range(self.r.randint(1, 2)):
+                    c = self.app('c' + nom, 's' + self.app('N', self.r.choice('12')), *[self.expr(1) for _ in self.vars[1:]])
+                    fin = self.app(self.r.choice('aaammsbo'), *self.r.sample([c, fin], 2)) if self.r.random() < .75 else c
+            out += 'r' + fin + 'te'
+            self.fonctions.append((nom, genres))
         for k in range(6):
             n = self.r.randint(0, 7) if k < 5 else 0
             nom = f"F{k}" if k < 5 else 'MAIN'

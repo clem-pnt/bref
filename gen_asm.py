@@ -5,9 +5,11 @@
   dépilés par l'appelant). Résultat dans eax.
 - Une fonction sans appel garde ses locales dans VOL ; les autres dans SAUV, puis sur la pile.
 - Les premiers `i ... r ... e` d'une fonction s'exécutent avant toute sauvegarde de registre.
-- `r c...` devient un saut (récursion terminale). Diviser par une constante devient une multiplication.
+- `r c...` devient un saut (récursion terminale). Diviser par une constante devient une multiplication,
+  ou un décalage. optim.py passe avant : voir là-bas pour les indices et les boucles.
 """
 from gen_c import chaine
+from optim import Appels, accumuler, etaler, optimiser
 
 VOL = ['edi', 'esi', 'r8d', 'r9d', 'r10d', 'r11d']
 SAUV = ['ebx', 'ebp', 'r12d', 'r13d', 'r14d', 'r15d']
@@ -47,6 +49,10 @@ def plier(e):
         if a[0] == b[0] == 'nombre':
             v = calculer(op, a[1], b[1])
             return e if v is None else ('nombre', v)
+        if op in 'as' and b[0] == 'nombre' and a[0] == 'bin' and a[1] in 'as' and a[3][0] == 'nombre':
+            n = int32((b[1] if op == 'a' else -b[1]) + (a[3][1] if a[1] == 'a' else -a[3][1]))
+            a, op, b = a[2], 'a' if n >= 0 else 's', ('nombre', int32(abs(n)))
+            e = 'bin', op, a, b                         # (x + 1) + 2 = x + 3
         if b == ('nombre', 0) and op in 'as' or b == ('nombre', 1) and op in 'md':
             return a
         if a == ('nombre', 0) and op == 'a' or a == ('nombre', 1) and op == 'm':
@@ -61,11 +67,18 @@ def appelle(e):
     return isinstance(e, (tuple, list)) and any(appelle(x) for x in e)
 
 
+def lie(e):
+    """Contient un 'soit' ?"""
+    return isinstance(e, (tuple, list)) and (e[:1] == ('soit',) or any(lie(x) for x in e))
+
+
 def affectees(instrs):
     """Locales affectées, dans l'ordre du texte, avec : est-ce au premier niveau du corps ?"""
     for ins in instrs:
         if ins[0] == 'v':
             yield ins[1], True
+        elif ins[0] == 'tour':
+            yield from affectees(ins[1])
         elif ins[0] in ('i', 'w'):
             for bloc in ins[2:]:
                 yield from ((v, False) for v, _ in affectees(bloc or []))
@@ -77,10 +90,20 @@ def usages(noeud, poids, compte):
         for x in noeud:
             usages(x, poids, compte)
     elif isinstance(noeud, tuple):
-        if noeud[0] in ('nom', 'v'):
+        if noeud[0] in ('nom', 'v', 'soit'):
             compte[noeud[1]] = compte.get(noeud[1], 0) + poids
         for x in noeud[1:]:
             usages(x, poids * 8 if noeud[0] == 'w' else poids, compte)
+
+
+def a_zero(corps, locales):
+    """Locales qui doivent partir de 0, faute d'affectation certaine."""
+    r, vues = [], set()
+    for v, direct in affectees(corps):
+        if v in locales and v not in vues and not direct:
+            r.append(v)
+        vues.add(v)
+    return r
 
 
 # ------------------------------------------------------------------ générateur
@@ -134,8 +157,9 @@ class GenAsm:
         """a peut-il être lu après l'évaluation de b sans changer de valeur ?"""
         return self.simple(a) is not None and not (a[0] == 'g' and appelle(b))
 
-    def deux(self, a, b):
-        """Évalue a puis b. Rend (registre modifiable de a, opérande de b)."""
+    def deux(self, a, b, memoire=False):
+        """Évalue a puis b. Rend (registre modifiable de a, opérande de b). Avec `memoire`, b peut
+        rester une case dont l'indice est dans eax : à utiliser tout de suite."""
         if self.simple(b) is not None:
             self.expr(a)
             return 'eax', self.simple(b)
@@ -146,41 +170,50 @@ class GenAsm:
         if self.libres and not appelle(b):
             t = self.libres.pop()
             self.expr(a, t)
-            self.expr(b, 'ecx')
+            y = self.case(*b[1:])[0] if memoire and b[0] == 'z' else self.expr(b, 'ecx') or 'ecx'
             self.libres.append(t)
-            return t, 'ecx'
+            return t, y
         self.expr(a)
         self.empiler('eax')
         self.expr(b, 'ecx')
         self.depiler('eax')
         return 'eax', 'ecx'
 
+    def cmp(self, reg, y):
+        self.em(f"test {reg}, {reg}" if y == '0' else f"cmp {reg}, {y}")
+
     def comparer(self, op, a, b):
         """Émet la comparaison ; rend les conditions (si vrai, si faux)."""
         ga, gb = self.simple(a), self.simple(b)
         if ga in R64 and gb is not None:
-            self.em(f"cmp {ga}, {gb}")
+            self.cmp(ga, gb)
         elif gb in R64 and ga is not None:
-            self.em(f"cmp {gb}, {ga}")
+            self.cmp(gb, ga)
             return INVERSE[op]
         elif gb is None and self.reportable(a, b):
             self.expr(b)
             self.em(f"cmp eax, {self.simple(a)}")
             return INVERSE[op]
         else:
-            self.em("cmp {}, {}".format(*self.deux(a, b)))
+            self.cmp(*self.deux(a, b, True))
         return COND[op]
 
     def case(self, nom, e, ligne, dst='eax'):
-        """Évalue et vérifie l'indice. Rend (adresse, est-elle dans dst ?)."""
+        """Évalue et vérifie l'indice (sauf si ligne est None). Rend (adresse, dépend-elle de dst ?)."""
         taille = self.prog.tableaux[nom]
+        if e[0] == 'dec':                               # locale + constante
+            reg = self.simple(e[1])
+            if reg not in R64:
+                self.expr(e[1], dst)
+                reg = dst
+            return f"dword ptr [z_{nom} + {R64[reg]}*4 {'-' if e[2] < 0 else '+'} {4 * abs(e[2])}]", reg == dst
         if e[0] == 'nombre' and 0 <= e[1] < taille:
             return f"dword ptr [z_{nom} + {4 * e[1]}]", False
         reg = self.simple(e)
         if reg not in R64:
             self.expr(e, dst)
             reg = dst
-        if self.verif:
+        if self.verif and ligne is not None:
             err = self.etiq()
             self.em(f"cmp {reg}, {taille}", f"jae {err}")
             self.froid += [err + ':', f"    mov edi, {reg}", f"    mov esi, {taille}",
@@ -240,6 +273,17 @@ class GenAsm:
         elif g == 'zp':
             reg = self.case_recue(*e[1:4], e[5])
             self.copier(dst, self.adresse(e[4], reg))
+        elif g == 'soit':
+            self.ranger(self.simple(('nom', e[1])), e[2])
+            self.expr(e[3], dst)
+        elif g == 'si':
+            sinon, fin = self.etiq(), self.etiq()
+            self.sauter(e[1], sinon, False)
+            self.expr(e[2], dst)
+            self.em(f"jmp {fin}")
+            self.etiq(sinon)
+            self.expr(e[3], dst)
+            self.etiq(fin)
         elif g == 'jet':
             self.expr(e[1])
             self.em('call rt_hasard')
@@ -277,37 +321,85 @@ class GenAsm:
 
     def arith(self, op, a, b, dst):
         ga, gb = self.simple(a), self.simple(b)
-        if gb is not None and gb != dst:
-            if op == 'm' and b[0] == 'nombre' and b[1] > 1 and b[1] & (b[1] - 1) == 0:
+        if op == 'm' and a[0] == 'nombre' and b[0] != 'nombre':
+            a, b, ga, gb = b, a, gb, ga
+        if op == 'a' and gb == dst and ga is None:      # V = ... + V : comme V + ..., rien n'est lu après
+            a, b, ga, gb = b, a, gb, ga
+        if op == 'm' and b[0] == 'nombre':
+            n = b[1]
+            if n > 1 and n & (n - 1) == 0:
                 self.expr(a, dst)
-                self.em(f"shl {dst}, {b[1].bit_length() - 1}")
-            elif op in 'as' and ga in R64 and ga != dst and b[0] == 'nombre' and abs(b[1]) < 2**31:
+                self.em(f"shl {dst}, {n.bit_length() - 1}")
+                return
+            if ga not in R64:
+                self.expr(a, dst)
+                ga = dst
+            self.em(f"lea {dst}, [{R64[ga]} + {R64[ga]}*{n - 1}]" if n in (3, 5, 9) else f"imul {dst}, {ga}, {gb}")
+        elif ga == dst and gb is None:                  # V = V op ..., sur place
+            if b[0] == 'z':
+                gb = self.case(*b[1:])[0]
+            else:
+                self.expr(b)
+            self.em(f"{OPS[op]} {dst}, {gb or 'eax'}")
+        elif gb is not None and gb != dst:
+            if op in 'as' and ga in R64 and ga != dst and b[0] == 'nombre' and abs(b[1]) < 2**31:
                 self.em(f"lea {dst}, [{R64[ga]} + {b[1] if op == 'a' else -b[1]}]")
+            elif op == 'a' and ga in R64 and gb in R64 and ga != dst:
+                self.em(f"lea {dst}, [{R64[ga]} + {R64[gb]}]")
             else:
                 self.expr(a, dst)
                 self.em(f"{OPS[op]} {dst}, {gb}")
         elif op in 'am' and ga != dst and self.reportable(a, b):
             self.expr(b, dst)                           # opération commutative
             self.em(f"{OPS[op]} {dst}, {ga}")
+        elif b[0] == 'z' and dst != 'eax' and ga is not None and not appelle(b) and R64[dst] not in (case := self.case(*b[1:])[0]):
+            self.copier(dst, ga)                        # V op case, directement dans dst
+            self.em(f"{OPS[op]} {dst}, {case}")
         else:
-            x, y = self.deux(a, b)
+            x, y = self.deux(a, b, True)
             self.em(f"{OPS[op]} {x}, {y}")
             self.copier(dst, x)
 
     def diviser(self, op, a, b, dst):
+        """'d' et 'h', ou 'D' et 'H' quand a est prouvé positif."""
+        positif, reste = op in 'DH', op in 'hH'
         d = b[1] if b[0] == 'nombre' else 0
-        if abs(d) > 1:
-            # q = a * M / 2^k, avec M arrondi au-dessus (Granlund-Montgomery) ; +1 si a < 0
-            s = (abs(d) - 1).bit_length() - 1
-            self.expr(a)
-            self.em('movsxd rcx, eax', f"mov edx, {2**(32 + s) // abs(d) + 1}", 'imul rcx, rdx',
-                    f"sar rcx, {32 + s}", 'mov edx, eax', 'sar edx, 31', 'sub ecx, edx')
-            if op == 'h':
-                self.em(f"imul ecx, {int32(abs(d))}", 'sub eax, ecx')
-                self.copier(dst, 'eax')
+        m = abs(d)
+        k = m.bit_length() - 1
+        if 1 < m < 2**31:
+            if positif and m == 1 << k and (reste or d > 0):
+                self.expr(a, dst)
+                self.em(f"and {dst}, {m - 1}" if reste else f"shr {dst}, {k}")
+                return
+            r = self.simple(a)
+            if r not in R64:
+                self.expr(a)
+                r = 'eax'
+            if m == 1 << k:                             # arrondi vers 0 : +(m-1) si a < 0
+                self.em(f"mov ecx, {r}", *['sar ecx, 31'] * (k > 1), f"shr ecx, {32 - k}")
+                if reste:
+                    self.em(*[f"mov eax, {r}"] * (r != 'eax'), 'add eax, ecx', f"and eax, {m - 1}", 'sub eax, ecx')
+                    self.copier(dst, 'eax')
+                    return
+                self.em(f"add ecx, {r}", f"sar ecx, {k}")
             else:
-                self.em(*['neg ecx'] * (d < 0))
-                self.copier(dst, 'ecx')
+                # q = a * M / 2^k, avec M arrondi au-dessus (Granlund-Montgomery) ; +1 si a < 0
+                s = (m - 1).bit_length() - 1
+                self.em(f"mov ecx, {r}" if positif else f"movsxd rcx, {r}", f"mov edx, {2**(32 + s) // m + 1}",
+                        'imul rcx, rdx', f"{'shr' if positif else 'sar'} rcx, {32 + s}")
+                if not positif:
+                    self.em(f"mov edx, {r}", 'sar edx, 31', 'sub ecx, edx')
+                if reste:
+                    self.em(f"imul ecx, ecx, {m}")
+                    if dst != 'ecx':
+                        self.copier(dst, r)
+                        self.em(f"sub {dst}, ecx")
+                    else:
+                        self.copier('eax', r)
+                        self.em('sub eax, ecx', 'mov ecx, eax')
+                    return
+            self.em(*['neg ecx'] * (d < 0))
+            self.copier(dst, 'ecx')
             return
         x, y = self.deux(a, b)
         self.copier('eax', x)
@@ -315,7 +407,7 @@ class GenAsm:
             self.em(f"mov ecx, {y}")
             y = 'ecx'
         self.em('cdq', f"idiv {y}")
-        self.copier(dst, 'eax' if op == 'd' else 'edx')
+        self.copier(dst, 'edx' if reste else 'eax')
 
     def arguments(self, args):
         """Place les arguments là où l'appelé les attend."""
@@ -340,6 +432,9 @@ class GenAsm:
     def sauter(self, e, cible, si):
         """Saute à `cible` si la valeur de vérité de e est `si`, sinon continue."""
         op = e[1] if e[0] in ('un', 'bin') else ''
+        if op in ('q', 'x') and e[3] == ('nombre', 0) and e[2][0] == 'bin' and e[2][1] in 'hH':
+            e, si = e[2], si == (op == 'x')
+            op = e[1]
         if e[0] == 'nombre':
             if bool(e[1]) == si:
                 self.em(f"jmp {cible}")
@@ -354,6 +449,12 @@ class GenAsm:
                 self.sauter(e[2], suite, not si)
                 self.sauter(e[3], cible, si)
                 self.etiq(suite)
+        elif op in ('h', 'H') and e[3][0] == 'nombre' and 1 < abs(e[3][1]) < 2**31 and abs(e[3][1]) & (abs(e[3][1]) - 1) == 0:
+            reg = self.simple(e[2])
+            if reg not in R64:
+                self.expr(e[2])
+                reg = 'eax'
+            self.em(f"test {reg}, {abs(e[3][1]) - 1}", f"{'jnz' if si else 'jz'} {cible}")
         elif op in COND:
             self.em(f"j{self.comparer(op, e[2], e[3])[0 if si else 1]} {cible}")
         else:
@@ -383,7 +484,7 @@ class GenAsm:
             self.empiler('eax')
             self.expr(valeur)
             self.depiler('ecx')
-            self.em(f"mov dword ptr [z_{nom} + rcx*4], eax")
+            self.em(f"mov {adresse.replace('rax', 'rcx')}, eax")
         if t:
             self.libres.append(t)
 
@@ -422,17 +523,30 @@ class GenAsm:
             elif g == 'j':
                 self.em(f"jmp {sortie}")
                 return
+            elif g == 'tour':
+                self.debut = self.etiq()
+                self.etiq(self.debut)
+                self.bloc(ins[1])
+                return
+            elif g == 'encore':
+                self.em(f"jmp {self.debut}")
+                return
             elif g == 'c':
                 self.expr(ins)
             elif g == 'i' and ins[2] == [('j',)] and not ins[3]:
                 self.sauter(ins[1], sortie, True)
+            elif g == 'i' and not ins[2]:
+                fin = self.etiq()
+                self.sauter(ins[1], fin, True)
+                self.bloc(ins[3] or [], sortie)
+                self.etiq(fin)
             elif g == 'i':
                 sinon = self.etiq()
                 self.sauter(ins[1], sinon, False)
                 self.bloc(ins[2], sortie)
                 if ins[3]:
                     fin = self.etiq()
-                    if not ins[2] or ins[2][-1][0] not in 'rjq':
+                    if not ins[2] or ins[2][-1][0] not in ('r', 'j', 'q', 'encore'):
                         self.em(f"jmp {fin}")
                     self.etiq(sinon)
                     self.bloc(ins[3], sortie)
@@ -453,8 +567,13 @@ class GenAsm:
         par_pile, feuille = len(params) > len(VOL), not appelle(corps)
         arrivee = {} if par_pile else dict(zip(params, VOL))
         if arrivee and not feuille:                     # sorties anticipées, avant toute sauvegarde
+            def immediate(ins):
+                lues = {}
+                usages(ins, 1, lues)
+                return ins[0] == 'i' and not appelle(ins) and not lie(ins) and not any(affectees([ins])) \
+                    and lues.keys() <= arrivee.keys()
             n = 0
-            while n < len(corps) and corps[n][0] == 'i' and not appelle(corps[n]) and not any(affectees([corps[n]])):
+            while n < len(corps) and immediate(corps[n]):
                 n += 1
             self.places, self.epilogue = arrivee, []
             self.libres = [r for r in VOL if r not in arrivee.values()]
@@ -484,13 +603,12 @@ class GenAsm:
                     self.em(f"mov eax, {src}")
                     src = 'eax'
                 self.em(f"mov {dest}, {src}")
-        vues = set()
-        for v, direct in affectees(corps):              # 0 au départ, sauf si l'affectation est certaine
-            if v in locales and v not in vues and not direct:
-                self.ranger(self.simple(('nom', v)), ('nombre', 0))
-            vues.add(v)
+        # celles dont l'optimiseur a retiré toutes les affectations valent 0 aussi
+        jamais = compte.keys() & set(locales) - {v for v, _ in affectees(corps)}
+        for v in [*a_zero(corps, locales), *sorted(jamais)]:
+            self.ranger(self.simple(('nom', v)), ('nombre', 0))
         self.bloc(corps)
-        if not corps or corps[-1][0] not in 'rq':
+        if not corps or corps[-1][0] not in ('r', 'q', 'tour'):
             self.em('xor eax, eax', *self.epilogue, 'ret')
         self.out += self.froid
         self.froid = []
@@ -505,8 +623,15 @@ def generer(prog, verif=True):
     gen.em('call f_MAIN', 'mov ebx, eax', 'jmp rt_fin')
     gen.out += gen.froid
     gen.froid = []
-    for nom, params, locales, corps in prog.fonctions:
-        gen.fonction(nom, params, locales, plier(corps))
+    fonctions = [(n, p, l, plier(c)) for n, p, l, c in prog.fonctions]
+    appels = Appels(fonctions)
+    for nom, params, locales, corps in fonctions:
+        corps, acc = accumuler(nom, params, locales, corps, a_zero(corps, locales))
+        corps, nouvelles = appels.corps(corps)
+        nouvelles += acc
+        corps = etaler(plier(corps))
+        registres = len(SAUV) + (0 if appelle(corps) else len(VOL) - 1)
+        gen.fonction(nom, params, locales, optimiser(corps, params, [*locales, *nouvelles], prog.tableaux, registres))
     return '\n'.join(['# Généré par bref.py. Assembler avec : as -o prog.o prog.s && ld -o prog prog.o',
                       '.intel_syntax noprefix', '.globl _start', '.text', *gen.out, '', RUNTIME,
                       '.section .rodata', *(f'n_{z}: .asciz "{z}"' for z in gen.noms),

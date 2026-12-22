@@ -71,12 +71,13 @@ def variable(nom):
 class GenC:
     def __init__(self, prog):
         self.prog, self.temps = prog, 0
+        self.fonction, self.reprise = None, False       # (nom, paramètres), un appel terminal à elle-même ?
 
     def temp(self):
         self.temps += 1
         return f"t_{self.temps}"
 
-    # Une expression rend (code C, contient un appel ?, sensible à l'ordre ?)
+    # Une expression rend (code C, contient un appel ou un arrêt possible ?, sensible à l'ordre ?)
     def expr(self, e):
         g = e[0]
         if g == 'nombre':
@@ -119,6 +120,8 @@ class GenC:
 
     def indice(self, nom, e, ligne, recu):
         c, appel, sens = self.expr(e)
+        sur = not recu and e[0] == 'nombre' and 0 <= e[1] < self.prog.tableaux[nom]
+        appel = appel or not sur                        # un mauvais indice arrête le programme
         return f'INDICE({c}, {"n_" + nom if recu else self.prog.tableaux[nom]}, "{nom}", {ligne})', appel, sens
 
     def bloc(self, instrs, tab):
@@ -130,11 +133,18 @@ class GenC:
             elif g in ('vz', 'vzp'):
                 indice, appel, _ = self.indice(*ins[1:4], g == 'vzp')
                 code, appel2, sens2 = self.expr(ins[-1])
-                if appel2 or (appel and sens2):         # l'indice passe avant la valeur
+                if appel and sens2 or appel2 and ins[2][0] != 'nombre':         # l'indice passe avant la valeur
                     t = self.temp()
                     out.append(f"{tab}{t} = {indice};")
                     indice = t
                 out.append(f"{tab}z_{ins[1]}[{indice}] = {code};")
+            elif g == 'r' and ins[1][0] == 'c' and self.fonction and ins[1][1] == self.fonction[0]:
+                self.reprise = True                     # appel terminal à elle-même : une boucle, sans pile
+                changes = [(p, self.expr(a)[0]) for p, a in zip(self.fonction[1], ins[1][2]) if a != ('nom', p)]
+                out.append(tab + '{')
+                out += [f"{tab}    int {'*' * (p[:2] == '@a')}s_{k} = {a};" for k, (p, a) in enumerate(changes)]
+                out += [f"{tab}    {variable(p)} = s_{k};" for k, (p, _) in enumerate(changes)]
+                out += [f"{tab}    goto debut;", tab + '}']
             elif g == 'r':
                 out.append(f"{tab}return {self.expr(ins[1])[0]};")
             elif g == 'q':
@@ -174,13 +184,13 @@ class GenC:
 def generer(prog):
     gen, protos, corps = GenC(prog), [], []
     for nom, params, locales, instrs in prog.fonctions:
-        gen.temps = 0
+        gen.temps, gen.fonction, gen.reprise = 0, (nom, params), False
         lignes = gen.bloc(instrs, '    ')
         sig = f"int f_{nom}({', '.join(('int *' if p[:2] == '@a' else 'int ') + variable(p) for p in params) or 'void'})"
         protos.append(sig + ';')
-        corps += ['', sig + ' {', *(f"    int v_{v} = 0;" for v in locales),
+        corps += ['', sig + ' {', *['debut:;'] * gen.reprise, *(f"    int v_{v} = 0;" for v in locales),
                   *gen.temporaires(), *lignes, '    return 0;', '}']
-    gen.temps = 0
+    gen.temps, gen.fonction = 0, None
     init = [f"    g_{nom} = {gen.expr(e)[0]};" for nom, e in prog.init]
     return '\n'.join([f"/* Généré par bref.py. Compiler avec {' '.join(CFLAGS)} */",
                       *(f'#include <{h}.h>' for h in ('errno', 'limits', 'stdint', 'stdio', 'stdlib', 'time')), '',

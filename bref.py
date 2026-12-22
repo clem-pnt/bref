@@ -12,8 +12,8 @@ Options de build et run :
   --elf          écrit directement le code machine, sans aucun outil externe (Linux x86-64)
   --sans-verif   retire la vérification des indices de tableaux (vaut aussi pour asm)
 """
-import os, platform, re, subprocess, sys, tempfile
-import gen_asm, gen_c, gen_elf
+import os, re, sys
+import gen_asm, gen_c, gen_elf          # subprocess et tempfile : chargés au besoin, --elf s'en passe
 from gen_c import BIN, CFLAGS, UN
 
 EXPR = set(BIN) | set(UN) | set('cgjkz')     # lettres qui commencent une expression
@@ -365,7 +365,10 @@ def assembler(src, verif=True):
 
 
 def outil(cmd, entree):
-    subprocess.run(cmd, input=entree, text=True, encoding='utf-8', check=True)
+    import subprocess
+    code = subprocess.run(cmd, input=entree, text=True, encoding='utf-8').returncode
+    if code:
+        sys.exit(f"échec de {cmd[0]} (code {code})")
 
 
 def compiler_c(c, sortie, verif=True):
@@ -383,6 +386,7 @@ def compiler_elf(s, sortie):
 
 
 def compiler_asm(s, sortie):
+    import tempfile
     with tempfile.TemporaryDirectory() as d:
         objet = os.path.join(d, 'prog.o')
         outil(['as', '-o', objet, '-'], s)
@@ -398,7 +402,7 @@ def main():
         sys.exit(__doc__)
     (mode, chemin), verif = args, '--sans-verif' not in options
     if (mode in ('build', 'run') and options & {'--asm', '--elf'}
-            and (platform.system(), platform.machine()) != ('Linux', 'x86_64')):
+            and (sys.platform != 'linux' or os.uname().machine != 'x86_64')):
         sys.exit("--asm et --elf ne produisent que du Linux x86-64 : sans eux, on passe par le C")
     try:
         with open(chemin, encoding='utf-8') as f:
@@ -425,6 +429,7 @@ def main():
                 sys.exit("la sortie écraserait la source : donne-lui une extension .brf")
             compiler(sortie)
         else:
+            import subprocess, tempfile
             with tempfile.TemporaryDirectory() as d:
                 exe = os.path.join(d, 'prog')
                 compiler(exe)
@@ -436,8 +441,6 @@ def main():
         sys.exit(f"{chemin}: le fichier n'est pas en UTF-8")
     except OSError as e:
         sys.exit(str(e))
-    except subprocess.CalledProcessError as e:
-        sys.exit(f"échec de {e.cmd[0]} (code {e.returncode})")
 
 
 if __name__ == '__main__':

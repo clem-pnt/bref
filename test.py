@@ -170,6 +170,50 @@ OK += [     # pt : caractères (sortie attendue en texte brut)
     (MAIN("pt321tpta48,7tvX,65tptXtptu191t"), "A7AA", 0),           # modulo 256
     (MAIN("vN,0twlN,70000tpt120tvN,aN,1te"), "x" * 70000, 0),            # plus que le tampon
 ]
+OK += [     # deux indices faux : le premier dans l'ordre d'évaluation arrête le programme
+    ("zT,3tzR,3t" + MAIN("vX,9tvzT,X,zR,8t"), [], 1, "", "indice 9 hors limites pour T"),
+    ("zT,3tzR,3t" + MAIN("vX,9tvzT,zR,X,zR,8t"), [], 1, "", "indice 9 hors limites pour R"),
+    ("zT,3tzR,3t" + MAIN("vX,9tpazT,X,zR,8t"), [], 1, "", "pour T"),
+    ("zT,3tzR,3tfF,A,BtraA,Bte" + MAIN("vX,9tpcF,zT,X,zR,8t"), [], 1, "", "pour T"),
+    # indices de boucle : le dernier bon, puis le premier mauvais
+    ("zT,5t" + MAIN("vI,0twlI,5tvzT,I,mI,ItvI,aI,1tepzT,4tvI,1twlI,6tpzT,sI,1tvI,aI,1te"), [16, 0, 1, 4, 9, 16], 0),
+    ("zT,5t" + MAIN("vI,3twlI,6tpItpzT,ItvI,aI,1te"), [3, 0, 4, 0, 5], 1, "", "indice 5 hors"),
+    ("zT,5t" + MAIN("vI,2twlu2,ItpzT,ItvI,sI,1te"), [0, 0, 0], 1, "", "indice -1 hors"),
+    # appels terminaux : vers soi (arguments échangés, tableau, locale remise à 0), et vers une autre, avec plus ou moins d'arguments
+    ("fF,A,B,NtinNtrsmA,3,BtercF,B,A,sN,1te" + MAIN("pcF,5,7,1000001t"), [16], 0),
+    ("zT,3tzU,2tfF,zA,NtinNtrzA,1tevzA,1,aNzA,1trcF,zA,sN,1te" + MAIN("pcF,zT,3000tpcF,zU,2t"), [4501500, 3], 0),
+    ("fF,S,NtinNtrSteiqN,3tvX,1tercF,aS,X,sN,1tefG,NtinNtr0teiqN,3tvX,1teraX,cG,sN,1te" + MAIN("pcF,0,1000001tpcG,40000t"), [1, 1], 0),
+    ("fP,NtinNtr1tercI,sN,1,2,3te" + "fI,N,A,BtinNtraA,BtercP,sN,1te" + MAIN("pcP,1000000tpcP,1000001t"), [1, 5], 0),
+    # accumulateur : somme et produit, appel à gauche ou au milieu, effets dans l'ordre
+    ("fF,NtinNtr0teraN,cF,sN,1tefG,NtinNtr0teracG,sN,1,Nte" + MAIN("pcF,40000tpcG,40000t"), [800020000, 800020000], 0),
+    ("fF,NtilN,2tr1termN,cF,sN,1te" + MAIN("pcF,12t"), [479001600], 0),
+    ("vgA,0tfETtvgA,agA,1trgAtefF,NtinNtrm100gAteramNcET,cF,sN,1tefG,NtinNtr0teracG,sN,1cETte" + MAIN("pcF,3tvgA,0tpcG,3t"), [310, 6], 0),
+    ("fF,A,B,NtinNtrAteraB,cF,B,A,sN,1te" + MAIN("pcF,5,7,5t"), [38], 0),
+    # globale lue après l'appel ; appel terminal à une autre fonction malgré l'accumulateur
+    ("vgA,0tfF,NtvgA,agA,1tinNtr0teracF,sN,1gAte" + MAIN("pcF,3t"), [12], 0),
+    ("fP,NtinNtr0teiqN,4traN,cP,sN,2tercI,sN,1te" + "fI,NtrcP,sN,1te" + MAIN("pcP,10000000t"), [4], 0),
+    # valeur non nulle, puis relue ; somme qui se relit ; indice rangé dans la destination
+    (MAIN("vX,ktiXtvX,ktixX,0tp1typ2teet"[:-1]), [2], 0, "5 0"),
+    (MAIN("vS,ktvX,ktvS,aS,aX,StpSt"), [11], 0, "3 5"),
+    ("zT,5t" + MAIN("vzT,2,7tvI,ktvX,ktvI,sX,zT,ItpIt"), [93], 0, "2 100"),
+    # variable dont l'optimiseur retire la seule affectation : elle vaut 0
+    ("fG,NtinNtr0tei0tvC,5teiCtr1teraN,cG,sN,1tefF,Nti0tvC,5teiCtr1teraC,Nte" + MAIN("pcG,4tpcF,ktpcF,8t"), [10, 7, 8], 0, "7"),
+    # petites fonctions recopiées : ordre des arguments, globales, arrêt, récursion profonde
+    ("vgA,1tfINCtvgA,agA,1trgAtefF,X,YtilX,YtrsX,YteramX,10,Yte" + MAIN("pcF,cINC,cINCtpcF,cINC,1tpcF,agA,cINC,cINCt"), [-1, 41, 96], 0),
+    ("zT,3tfF,XtrzT,XtefG,XtiXtrcF,Xteru1te" + MAIN("pcG,0tpcG,2tpcG,3t"), [-1, 0], 1, "", "indice 3 hors"),
+    ("fS,NtinNtr0teraN,cS,sN,1te" + MAIN("pcS,50000t"), [1250025000], 0),
+    ("fA,M,NtinMtraN,1teinNtrcA,sM,1,1tercA,sM,1,cA,M,sN,1te" + MAIN("pcA,2,6tpcA,3,3t"), [15, 61], 0),
+    # globale passée en argument puis modifiée ; X - 10 qui déborde ; deux résultats possibles ; argument calculé dans une boucle
+    ("vgA,1tfINCtvgA,agA,1trgAtefD,A,BtrsB,Ate" + MAIN("pcD,gA,cINCt"), [1], 0),
+    ("zT,12tfF,Xtiblu1,sX,10lX,12tpzT,Xter0te" + MAIN("vX,cF,11tvX,cF,kt"), [0], 1, "-2147483643", "indice -2147483643 hors"),
+    ("zT,5tfF,XtilX,1tr0ter9te" + MAIN("pzTcF,ktpzTcF,kt"), [0], 1, "0 1", "indice 9 hors"),
+    ("fF,XtrsmX,6,X" + "te" + MAIN("vI,0twlI,4tpcFmI,ItvI,aI,1te"), [0, 5, 20, 45], 0),
+    # indice changé juste avant j
+    ("zT,5t" + MAIN("vI,0twlI,3tvI,aI,1tiqI,2tvI,9tjteepzT,It"), [], 1, "", "indice 9 hors"),
+    # divisions par une puissance de deux, positives et négatives
+    (MAIN("vX,u9twlX,10tpdX,2tphX,2tpdX,8tphX,8tpdX,u4tphX,u4tvX,aX,9te"),
+     [-4, -1, -1, -1, 2, -1, 0, 0, 0, 0, 0, 0, 4, 1, 1, 1, -2, 1], 0),
+]
 OK += [     # lecture et sorties volumineuses, limites de k
     (MAIN("pktpktpkt"), [5, -6, 7], 0, "+5\t-6\r\n\v 0007"),
     *[(MAIN("p1tpkt"), [1], 1, mot, "entier 32 bits") for mot in ("-", "+", "--5", "5-", "-2147483649", "9" * 60)],
@@ -213,13 +257,11 @@ def verifier(cas):
     assert err in r.stderr and bool(err) == bool(r.stderr), (sorte, src, r)
 
 
-# brefc n'optimise pas la récursion terminale : 3 millions d'appels débordent sa pile.
 sortes = ccs + ['asm', 'elf', 'brefc'] * asm
 if asm:
     fuzz.preparer()
 with fuzz.pool() as p:
-    list(p.map(verifier, [(cas, s) for cas in OK for s in sortes
-                         if not (s == 'brefc' and 'SOMME,3000000' in cas[0])]))
+    list(p.map(verifier, [(cas, s) for cas in OK for s in sortes]))
 for src, attendu in KO:
     try:
         bref.transpiler(src)

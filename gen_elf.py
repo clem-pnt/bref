@@ -10,7 +10,7 @@ NOMS = ['ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di']
 REGS = {**{'r' + n: (k, 8) for k, n in enumerate(NOMS)}, **{'e' + n: (k, 4) for k, n in enumerate(NOMS)},
         **{f'r{k}': (k, 8) for k in range(8, 16)}, **{f'r{k}d': (k, 4) for k in range(8, 16)},
         **{n: (k, 1) for k, n in enumerate(['al', 'cl', 'dl', 'bl'])}}
-ALU = {'add': 0, 'sub': 5, 'xor': 6, 'cmp': 7}
+ALU = {'add': 0, 'and': 4, 'sub': 5, 'xor': 6, 'cmp': 7}
 UNAIRE = {'inc': (0xFF, 0), 'dec': (0xFF, 1), 'neg': (0xF7, 3), 'div': (0xF7, 6), 'idiv': (0xF7, 7)}
 COND = {'b': 2, 'ae': 3, 'e': 4, 'z': 4, 'ne': 5, 'nz': 5, 'a': 7, 's': 8, 'ns': 9, 'l': 12, 'ge': 13, 'le': 14, 'g': 15}
 SEULES = {'ret': b'\xC3', 'leave': b'\xC9', 'cdq': b'\x99', 'syscall': b'\x0F\x05'}
@@ -121,6 +121,11 @@ def instruction(m, a):
     if m in ('sar', 'shl', 'shr') and genres == 'reg imm':
         n = {'shl': 4, 'shr': 5, 'sar': 7}[m]
         return coder(b'\xD1', n, x, taille) if y[1] == 1 else coder(b'\xC1', n, x, taille, y, True)
+    if m == 'imul' and genres in ('reg reg imm', 'reg mem imm'):
+        court = petit(a[2][1])
+        return coder(b'\x6B' if court else b'\x69', x[1], y, taille, a[2], court)
+    if m == 'test' and genres == 'reg imm' and taille == 4:
+        return ajoute_imm(b'\xA9', y, 4) if x[1] == 0 else coder(b'\xF7', 0, x, taille, y)
     if m == 'test' and genres == 'reg reg':
         return coder(bytes([0x84 + larg]), y[1], x, taille)
     if genres in ('reg imm', 'mem imm') and taille:

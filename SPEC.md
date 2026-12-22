@@ -128,14 +128,20 @@ La grammaire est LL(1) une fois les arités connues (passe 1). `y` et `e` ne son
 
 - `gen_c.py` : C99 portable, optimisé par gcc ou clang (par défaut).
 - `gen_asm.py` : assembleur x86-64 Linux sans libc, assemblé par `as` et `ld` (option `--asm`).
+  `optim.py` passe avant : il retire les vérifications d'indices prouvées inutiles et allège les boucles.
 
 - `gen_elf.py` : traduit la sortie de `gen_asm.py` en exécutable ELF, sans `as` ni `ld` (option `--elf`).
 
 - `brefc.brf` : le même compilateur, écrit dans le langage. `./brefc < prog.brf > prog && chmod +x prog`.
-  Mêmes programmes acceptés et mêmes positions d'erreur que `bref.py`, mais sans optimisation.
+  Mêmes programmes acceptés et mêmes positions d'erreur que `bref.py`, avec moins d'optimisations.
   `amorce.py` le construit et vérifie qu'il se recompile à l'identique ; à relancer si `gen_asm.py` change.
 
-La profondeur de récursion n'est limitée que par la pile (8 Mio en général). `r c...` ne consomme pas
-de pile avec `--asm` et `--elf` ; ce n'est pas garanti avec le C, et c'est faux avec `brefc`.
+**Appels terminaux.** Comme en Scheme (R5RS), `r c F, ...` ne consomme pas de pile : la fonction laisse
+sa place à F. C'est garanti avec `--asm`, `--elf` et `brefc`, sauf vers ou depuis une fonction de plus de
+6 paramètres pour les deux premiers (un tableau compte pour deux). En C, c'est garanti pour une
+fonction qui s'appelle elle-même ; vers une autre, cela dépend du compilateur C (gcc le fait en `-O2`).
+
+`--asm` et `--elf` vont plus loin : `r a X, c F, ...` et `r m X, c F, ...` dans F deviennent aussi une
+boucle. Ailleurs, la profondeur de récursion n'est limitée que par la pile (8 Mio en général).
 
 `fuzz.py` compare toutes les sorties sur des programmes aléatoires.
