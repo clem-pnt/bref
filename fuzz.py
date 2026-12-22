@@ -85,6 +85,12 @@ class Alea:
         if g == 'i':
             if r.random() < .03:
                 return 'i' + self.expr(3) + 'tq' + self.expr(2) + 'te'
+            if self.vars and r.random() < .35:              # compteur, minimum, maximum
+                nom, autre = r.choice([v for v in self.vars if v[0] != 'C'] or ['X']), self.expr(r.choice([0, 1, 1, 2]))
+                if nom in self.vars:
+                    cond = self.app(r.choice(['l', 'l', 'q', 'x', 'nl', 'nq']), *r.sample([autre, r.choice([nom, self.expr(1)])], 2))
+                    suite = r.choice([f'v{nom},a{nom},1', f'v{nom},s{nom},1', self.app('v' + nom, autre), self.app('v' + nom, autre)])
+                    return f"i{cond}t{suite}t" + r.choice(['', '', 'y' + self.app('v' + nom, self.expr(1)) + 't']) + 'e'
             s = 'i' + self.expr(3) + 't' + self.bloc(p - 1)
             while r.random() < .35:
                 s += 'o' + self.expr(2) + 't' + self.bloc(p - 1)

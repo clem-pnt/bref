@@ -110,7 +110,7 @@ def instruction(m, a):
         return coder(bytes([op]), n, x, taille)
     if m[:3] == 'set' and genres in ('reg', 'mem'):
         return coder(bytes([0x0F, 0x90 + COND[m[3:]]]), 0, x, 1)
-    if m[:4] == 'cmov' and genres == 'reg reg':
+    if m[:4] == 'cmov' and genres in ('reg reg', 'reg mem'):
         return coder(bytes([0x0F, 0x40 + COND[m[4:]]]), x[1], y, taille)
     if m == 'lea' and genres == 'reg mem':
         return coder(b'\x8D', x[1], y, taille)

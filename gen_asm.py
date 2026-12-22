@@ -9,7 +9,7 @@
   ou un décalage. optim.py passe avant : voir là-bas pour les indices et les boucles.
 """
 from gen_c import chaine
-from optim import Appels, accumuler, etaler, optimiser
+from optim import Appels, accumuler, etaler, lit, optimiser, pas_constant
 
 VOL = ['edi', 'esi', 'r8d', 'r9d', 'r10d', 'r11d']
 SAUV = ['ebx', 'ebp', 'r12d', 'r13d', 'r14d', 'r15d']
@@ -355,10 +355,23 @@ class GenAsm:
         elif b[0] == 'z' and dst != 'eax' and ga is not None and not appelle(b) and R64[dst] not in (case := self.case(*b[1:])[0]):
             self.copier(dst, ga)                        # V op case, directement dans dst
             self.em(f"{OPS[op]} {dst}, {case}")
+        elif dst not in ('eax', 'ecx', 'edx') and ga is None and not appelle(b) and dst not in self.lus(b):
+            self.expr(a, dst)                           # a attend directement dans dst
+            libres = self.libres
+            self.libres = [r for r in libres if r != dst]
+            y = self.case(*b[1:])[0] if b[0] == 'z' else self.expr(b, 'ecx') or 'ecx'
+            self.libres = libres
+            self.em(f"{OPS[op]} {dst}, {y}")
         else:
             x, y = self.deux(a, b, True)
             self.em(f"{OPS[op]} {x}, {y}")
             self.copier(dst, x)
+
+    def lus(self, e):
+        """Registres des locales lues ou écrites par e."""
+        r = {}
+        usages(e, 1, r)
+        return {self.places[v] for v in r}
 
     def diviser(self, op, a, b, dst):
         """'d' et 'h', ou 'D' et 'H' quand a est prouvé positif."""
@@ -535,6 +548,8 @@ class GenAsm:
                 self.expr(ins)
             elif g == 'i' and ins[2] == [('j',)] and not ins[3]:
                 self.sauter(ins[1], sortie, True)
+            elif g == 'i' and self.sans_saut(ins):
+                pass
             elif g == 'i' and not ins[2]:
                 fin = self.etiq()
                 self.sauter(ins[1], fin, True)
@@ -560,6 +575,35 @@ class GenAsm:
                 self.etiq(test)
                 self.sauter(ins[1], corps, True)
                 self.etiq(fin)
+
+    def sans_saut(self, ins):
+        """`i COND t v X, a X, 1 t e` et `i COND t v X, Y t e` sans saut : quand COND est imprévisible,
+        un saut mal deviné coûte plus que tout le reste. Rend False si ins n'a pas cette forme."""
+        _, cond, alors, sinon = ins
+        vrai = 0
+        while cond[:2] == ('un', 'n'):
+            cond, vrai = cond[2], 1 - vrai
+        if sinon or len(alors) != 1 or alors[0][0] != 'v' or cond[0] != 'bin' or cond[1] not in COND:
+            return False
+        _, nom, e = alors[0]
+        x, pas = self.simple(('nom', nom)), pas_constant(alors[0])
+        if x not in R64:
+            return False
+        if pas in (1, -1):
+            cc = self.comparer(*cond[1:])[vrai]
+            self.em(f"set{cc} al", 'movzx eax, al', f"{'add' if pas == 1 else 'sub'} {x}, eax")
+            return True
+        # Si un indice de COND dépend de X, la copie ferait attendre le tour suivant : mieux vaut sauter.
+        if any(lit(c, nom) for c in cond[2:] if c != ('nom', nom)):
+            return False
+        y = self.simple(e)
+        if e[0] == 'z' and any(c[:3] == e[:3] for c in cond[2:]) and self.simple(e[2]) in R64:
+            y = f"dword ptr [z_{e[1]} + {R64[self.simple(e[2])]}*4]"        # case que COND vient de lire
+        if y is None or e[0] in ('adr', 'nombre'):      # une constante borne souvent un cumul : saut deviné
+            return False
+        cc = self.comparer(*cond[1:])[vrai]
+        self.em(f"cmov{cc} {x}, {y}")
+        return True
 
     def fonction(self, nom, params, locales, corps):
         self.out.append('')

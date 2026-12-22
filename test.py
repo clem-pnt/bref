@@ -198,6 +198,18 @@ OK += [     # deux indices faux : le premier dans l'ordre d'évaluation arrête 
     ("zT,5t" + MAIN("vzT,2,7tvI,ktvX,ktvI,sX,zT,ItpIt"), [93], 0, "2 100"),
     # variable dont l'optimiseur retire la seule affectation : elle vaut 0
     ("fG,NtinNtr0tei0tvC,5teiCtr1teraN,cG,sN,1tefF,Nti0tvC,5teiCtr1teraC,Nte" + MAIN("pcG,4tpcF,ktpcF,8t"), [10, 7, 8], 0, "7"),
+    # si sans saut : compteurs, négation, maximum, minimum, case relue après un appel qui la change
+    (MAIN("vX,ktvA,0tvB,0tvC,9tvI,0twlI,5tilI,XtvA,aA,1teinlI,XtvB,aB,1teinqI,XtvC,sC,1tevI,aI,1tepAtpBtpCt"), [2, 3, 5], 0, "2"),
+    (MAIN("vM,ktvN,MtvI,0twlI,4tvX,ktilM,XtvM,XteilX,NtvN,XtevI,aI,1tepMtpNt"), [9, -7], 0, "3 -7 9 -2 4"),
+    ("zT,4t" + MAIN("vI,0twlI,4tvzT,I,ktvI,aI,1tevM,zT,0tvI,0twlI,4tilM,zT,ItvM,zT,ItevI,aI,1tepMtvK,0tvI,0twlI,4tilzT,I,zT,KtvK,ItevI,aI,1tepKt"), [8, 3], 0, "5 8 2 1"),
+    ("zT,2tfFtvzT,1,50tr9te" + MAIN("vzT,1,ktvI,ktvM,0tilzT,I,cFtvM,zT,ItepMtilzT,I,60tvM,aM,1tepMt"), [50, 51], 0, "3 1"),
+    ("zT,3tvgA,4t" + MAIN("vM,ktvI,ktilM,gAtvM,gAtepMtilI,MtpMteilM,ItvM,zT,ItepMt"), [4, 4, 4], 0, "1 3"),
+    ("zT,3t" + MAIN("vM,ktvI,ktilM,ItvM,zT,ItepMt"), [], 1, "1 7", "ligne 1 : indice 7 hors limites pour T (taille 3)"),
+    (MAIN("vX,ktvN,0tvI,0twlI,4tilI,XtvX,aX,1tyvX,sX,2tevN,aN,XtvI,aI,1tepXtpNt"), [-8, -20], 0, "0"),
+    ("zT,3tfF,A,B,C,D,E,GtvQ,GtvG,Qtram10am10am10am10am10,A,B,C,D,E,Gte" + MAIN("vzT,0,1tvzT,1,2tvzT,2,3tvI,ktpcF,1,2,3,4,5aamzT,IzTaI,1mzTaI,1zTaI,2mzT,IzTaI,2t"), [123461], 0, "0"),
+    # calcul posé dans sa destination, que la suite relit
+    ("zT,3t" + MAIN("vzT,1,6tvzT,2,5tvX,ktvI,ktvX,amzT,I,zT,2,mX,zT,1tpXt"), [48], 0, "3 1"),
+    ("zT,3t" + MAIN("vzT,1,6tvX,ktvX,smzT,X,3,mX,XtpXt"), [17], 0, "1"),
     # petites fonctions recopiées : ordre des arguments, globales, arrêt, récursion profonde
     ("vgA,1tfINCtvgA,agA,1trgAtefF,X,YtilX,YtrsX,YteramX,10,Yte" + MAIN("pcF,cINC,cINCtpcF,cINC,1tpcF,agA,cINC,cINCt"), [-1, 41, 96], 0),
     ("zT,3tfF,XtrzT,XtefG,XtiXtrcF,Xteru1te" + MAIN("pcG,0tpcG,2tpcG,3t"), [-1, 0], 1, "", "indice 3 hors"),
