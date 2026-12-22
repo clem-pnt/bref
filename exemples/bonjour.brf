@@ -1,0 +1,11 @@
+# Dialogue : texte entre guillemets, puis lecture
+f MAIN t
+  p "Bonjour ! Quel âge as-tu ? " t
+  v AGE, k t
+  i l AGE, 18 t
+    p "Majeur dans (années) : " t
+    p s 18, AGE t
+  y
+    p "Tu es majeur·e.\n" t
+  e
+e

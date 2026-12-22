@@ -1,0 +1,861 @@
+# brefc : le compilateur, écrit dans son propre langage.
+#   ./brefc < prog.brf > prog && chmod +x prog
+# Lit le source sur l'entrée standard, écrit un exécutable ELF Linux x86-64 sur la sortie.
+# En cas d'erreur : écrit « ligne:colonne: message » à la place et rend 1.
+
+# ------------------------------------------------------------- constantes
+# Genres de jetons : le code de la lettre, ou l'un des quatre suivants
+k NOM, 65 t   k NOMBRE, 48 t   k CHAINE, 34 t   k FIN, 0 t
+k LA, 97 t    k LB, 98 t    k LC, 99 t    k LD, 100 t   k LE, 101 t   k LF, 102 t   k LG, 103 t
+k LH, 104 t   k LI, 105 t   k LJ, 106 t   k LK, 107 t   k LL, 108 t   k LM, 109 t   k LN, 110 t
+k LO, 111 t   k LP, 112 t   k LQ, 113 t   k LR, 114 t   k LS, 115 t   k LT, 116 t   k LU, 117 t
+k LV, 118 t   k LW, 119 t   k LX, 120 t   k LY, 121 t   k LZ, 122 t
+
+# Caractères
+k TABULATION, 9 t   k NL, 10 t   k CR, 13 t   k ESPACE, 32 t
+k GUILLEMET, 34 t   k DIESE, 35 t   k VIRGULE, 44 t   k ANTISLASH, 92 t
+
+# Limites
+k MAXSRC, 2000000 t     k MAXJETONS, 600000 t   k MAXNOMS, 50000 t     k NHA, 65536 t
+k MAXCODE, 4000000 t    k MAXAPPELS, 200000 t   k MAXSORTIES, 20000 t
+k MAXCASES, 268435456 t                   # total des tableaux : 1 Gio
+k MAXINT, 2147483647 t   k MININT, s u MAXINT, 1 t
+
+# Mémoire et code machine
+k ORIGINE, 4194304 t                      # adresse du fichier en mémoire
+k ENTETES, 232 t                          # taille des en-têtes ELF
+k BASE, a ORIGINE, ENTETES t              # adresse de CODE
+k ZERO, 268435456 t                       # adresse des variables
+k CALL, 232 t   k JMP, 233 t   k JB, 130 t   k JZ, 132 t   k JNZ, 133 t
+k SETE, 148 t   k SETNE, 149 t   k SETL, 156 t
+
+# ---------------------------------------------------------------- données
+z SRC, a MAXSRC, 4 t   v gN, 4 t          # source, précédé du mot MAIN
+z TK, MAXJETONS t   z TV, MAXJETONS t     # jetons : genre, valeur (nombre, numéro du nom, position du texte)
+z TL, MAXJETONS t   z TC, MAXJETONS t     #   ligne, colonne
+v gNT, 0 t   v gI, 0 t                    # nombre de jetons, jeton courant
+v gVL, 0 t   v gVC, 0 t                   # virgule en attente : ligne (0 = aucune), colonne
+z EX, 128 t                               # cette lettre commence-t-elle une expression ?
+
+z HA, NHA t   v gNN, 0 t                  # table de hachage (numéro du nom + 1), nombre de noms
+z NP, MAXNOMS t   z NM, MAXNOMS t         # nom : position dans SRC, longueur
+z FA, MAXNOMS t   z FD, MAXNOMS t         # fonction : arité + 1, position dans CODE
+z GA, MAXNOMS t   z GO, MAXNOMS t         # globale : adresse, déjà initialisée ?
+z TA, MAXNOMS t   z TS, MAXNOMS t         # tableau : adresse, taille
+z TN, MAXNOMS t   z ZM, MAXNOMS t         #   adresse de son nom ; nomme-t-il aussi un paramètre ?
+z KD, MAXNOMS t   z KV, MAXNOMS t         # constante : définie ?, valeur
+z LF, MAXNOMS t   z LD, MAXNOMS t         # locale : fonction où elle existe, décalage depuis rbp
+z ZF, MAXNOMS t   z ZD, MAXNOMS t         # tableau reçu : pareil, pour son adresse (sa taille : 8 octets plus bas)
+z FP, MAXNOMS t   z FM, MAXNOMS t         # fonction : début de ses paramètres dans PZ, mots à empiler
+z PZ, m 2, MAXJETONS t   v gNP, 0 t       # chaque paramètre est-il un tableau ?
+v gMOTS, 0 t                              # mots à empiler pour la dernière fonction lue
+
+z CODE, MAXCODE t      v gNC, 0 t         # octets produits
+z AP, MAXAPPELS t      z AN, MAXAPPELS t  # appels à compléter : position, nom de la fonction
+v gNA, 0 t
+z BR, MAXSORTIES t     v gNB, 0 t         # sorties de boucle à compléter
+v gFN, 0 t   v gNL, 0 t                   # numéro de la fonction en cours, nombre de locales
+v gINIT, 0 t                              # dans l'initialisation d'une globale ?
+v gCASES, 0 t                             # total des cases de tableaux
+v gZERO, 268566592 t                      # première adresse libre, après les variables du support (écrit par amorce.py)
+
+# >>> support (écrit par amorce.py)
+k RDEBUT, 4194536 t
+k RFIN, 4194569 t
+k RECRIRE, 4194688 t
+k ROCTET, 4194759 t
+k RTEXTE, 4194817 t
+k RCAR, 4194840 t
+k RLIRE, 4194921 t
+k RINDICE, 4195325 t
+k RHASARD, 4195167 t
+k RSEMER, 4195148 t
+f BLOB t                             # support d'exécution : 1016 octets
+  c OM, 4280 t  c OM, 114432 t  c OM, 29229056 t  c OM, u 1174405036 t  c OM, 268435456 t  c OM, u 1065024241 t
+  c OM, 621057039 t  c OM, 268566580 t  c OM, 649411 t  c OM, u 544669696 t  c OM, 59320 t  c OM, u 1106964736 t
+  c OM, 268435456 t  c OM, 539301003 t  c OM, u 2062548480 t  c OM, u 1088523054 t  c OM, 1 t  c OM, 440 t
+  c OM, 1208291072 t  c OM, 1962735747 t  c OM, u 1065006870 t  c OM, 21497726 t  c OM, u 339596858 t  c OM, 621070302 t
+  c OM, 268566560 t  c OM, 0 t  c OM, 2042660291 t  c OM, 755484168 t  c OM, u 137887928 t  c OM, 702936 t
+  c OM, 826605568 t  c OM, u 137219639 t  c OM, 818054129 t  c OM, u 1040236206 t  c OM, u 243941243 t  c OM, 1209501786 t
+  c OM, u 12466177 t  c OM, u 1007323703 t  c OM, 539311243 t  c OM, u 2129657344 t  c OM, 16773375 t  c OM, 1342796288 t
+  c OM, u 32024 t  c OM, u 13543169 t  c OM, 13074760 t  c OM, u 401604608 t  c OM, u 83 t  c OM, 1208616902 t
+  c OM, u 2125936641 t  c OM, 239 t  c OM, 624724240 t  c OM, 268566560 t  c OM, 874855552 t  c OM, 1049088 t
+  c OM, u 11434737 t  c OM, u 1950089217 t  c OM, 2106684 t  c OM, u 8318974 t  c OM, 65520 t  c OM, u 397407886 t
+  c OM, u 197 t  c OM, u 1996541608 t  c OM, 135 t  c OM, u 1983381744 t  c OM, 2106684 t  c OM, 171708418 t
+  c OM, 1015025269 t  c OM, 33567781 t  c OM, u 2062614512 t  c OM, u 233 t  c OM, 1959953859 t  c OM, 1208388114 t
+  c OM, u 889207041 t  c OM, u 1259842986 t  c OM, 1526726655 t  c OM, u 1008014498 t  c OM, 606405771 t  c OM, 990904832 t
+  c OM, 2630916 t  c OM, 695341058 t  c OM, u 70936 t  c OM, 834679295 t  c OM, 48895 t  c OM, 12193793 t
+  c OM, 251658496 t  c OM, u 125614075 t  c OM, 1223324924 t  c OM, 461291653 t  c OM, 673514633 t  c OM, 823132672 t
+  c OM, 21532096 t  c OM, 606407817 t  c OM, 252707328 t  c OM, 32950 t  c OM, u 1195175935 t  c OM, u 1 t
+  c OM, u 1070512701 t  c OM, u 22552 t  c OM, u 490497 t  c OM, 10388495 t  c OM, u 125632512 t  c OM, u 1913818080 t
+  c OM, u 108791992 t  c OM, 1105555973 t  c OM, 32904 t  c OM, u 12513278 t  c OM, u 125615680 t  c OM, u 400657377 t
+  c OM, u 132 t  c OM, 1962932355 t  c OM, 553157396 t  c OM, 1217202292 t  c OM, 100238327 t  c OM, 218093939 t
+  c OM, 33563685 t  c OM, u 2134490864 t  c OM, 268566528 t  c OM, 48640 t  c OM, 826609666 t  c OM, 265433545 t
+  c OM, u 125630794 t  c OM, u 2096597973 t  c OM, 108342776 t  c OM, 1220673345 t  c OM, u 1240480001 t  c OM, 820544262 t
+  c OM, 1997142147 t  c OM, 344803391 t  c OM, 344803474 t  c OM, 112976 t  c OM, 961052672 t  c OM, 1192184010 t
+  c OM, u 956348207 t  c OM, 1962950272 t  c OM, u 18215 t  c OM, 21266431 t  c OM, u 1036433208 t  c OM, u 796322185 t
+  c OM, 1959363909 t  c OM, u 1009191166 t  c OM, 1074029502 t  c OM, 11397120 t  c OM, 518717440 t  c OM, 1074036414 t
+  c OM, 10610688 t  c OM, 12451840 t  c OM, u 401604096 t  c OM, 151 t  c OM, 1074045630 t  c OM, 9299968 t
+  c OM, 29032448 t  c OM, u 385875968 t  c OM, u 579 t  c OM, 740623497 t  c OM, u 955252224 t  c OM, 3155204 t
+  c OM, 69634 t  c OM, 1354956800 t  c OM, 807746691 t  c OM, 1049088 t  c OM, 1052253813 t  c OM, u 1090519039 t
+  c OM, 268566572 t  c OM, 1214 t  c OM, 265433344 t  c OM, 621070085 t  c OM, 268566576 t  c OM, 1 t
+  c OM, 740623499 t  c OM, 84935168 t  c OM, u 1640531527 t  c OM, 740623497 t  c OM, u 1995439616 t  c OM, 283754945 t
+  c OM, u 1066809295 t  c OM, 569420461 t  c OM, u 373177975 t  c OM, 1774727439 t  c OM, 1512937408 t  c OM, u 1044280973 t
+  c OM, u 936308759 t  c OM, 2127136089 t  c OM, 1221167371 t  c OM, 1220652815 t  c OM, u 1021253439 t  c OM, 834912305 t
+  c OM, 373063890 t  c OM, 1208316928 t  c OM, u 169098497 t  c OM, 703 t  c OM, 112640 t  c OM, 84869120 t
+  c OM, 49091 t  c OM, 1592266754 t  c OM, u 956301315 t  c OM, 12451847 t  c OM, u 351272448 t  c OM, 1107003858 t
+  c OM, u 1991641975 t  c OM, u 829865515 t  c OM, u 193816 t  c OM, 78298879 t  c OM, u 1192755136 t  c OM, 1157627903 t
+  c OM, u 890703735 t  c OM, u 1090519041 t  c OM, 4195505 t  c OM, u 22808 t  c OM, u 388462081 t  c OM, u 71 t
+  c OM, 1074052286 t  c OM, u 6952960 t  c OM, u 1991442433 t  c OM, u 7477010 t  c OM, u 792788993 t  c OM, u 402636796 t
+  c OM, u 125 t  c OM, u 387937980 t  c OM, u 107 t  c OM, 1074059966 t  c OM, u 9312256 t  c OM, u 538312705 t
+  c OM, 1828716542 t  c OM, 1970561893 t  c OM, 975201650 t  c OM, 1852401184 t  c OM, 543515680 t  c OM, 1852122988 t
+  c OM, 1701147252 t  c OM, 1701576714 t  c OM, 1920300131 t  c OM, 540680293 t  c OM, 1769238117 t  c OM, 857764453 t
+  c OM, 1768038450 t  c OM, 1629516660 t  c OM, 1852142708 t  c OM, 539784548 t  c OM, 539426855 t  c OM, 1969448306 t
+  c OM, 1768685578 t  c OM, 543518311 t  c OM, 540680192 t  c OM, 1768189545 t  c OM, 2123107 t  c OM, 1919903776 t
+  c OM, 1768693875 t  c OM, 1702127981 t  c OM, 1869619315 t  c OM, 2126453 t  c OM, 1635002400 t  c OM, 1701604457 t
+  c OM, 170459168 t  c OM, 0 t
+e
+# <<< support
+
+# ---------------------------------------------------------------- erreurs
+f NB, N t
+  i l 9, N t  c NB, d N, 10 t  e
+  pt a 48, h N, 10 t
+e
+
+# Affiche une position. L'appelant ajoute le message, puis quitte.
+f ERR, L, C t  c NB, L t  p ":" t  c NB, C t  p ": " t  e
+f ERJ, T t     c ERR, z TL, T, z TC, T t  e
+
+# ---------------------------------------------------------------- lexer
+f ATOME, K t    r o q K, NOMBRE, q K, NOM t  e
+f DEBUTE, K t   r o c ATOME, K, z EX, K t  e        # K commence-t-il une expression ?
+f CHIFFRE, C t  r b l 47, C, l C, 58 t  e
+f MAJ, C t      r b l 64, C, l C, 91 t  e
+f MINI, C t     r b l 96, C, l C, 123 t  e
+f SUITE, C t    r b l 127, C, l C, 192 t  e         # octet de suite UTF-8 : ne compte pas en colonne
+f DERNIER t     i gNT t  r z TK, s gNT, 1 t  e  e   # genre du dernier jeton
+
+# Numéro du nom de M octets situé en D
+f NUMERO, D, M t
+  v H, 0 t  v K, 0 t
+  w l K, M t
+    v H, h a m H, 31, z SRC, a D, K, NHA t
+    v K, a K, 1 t
+  e
+  w z HA, H t
+    v E, s z HA, H, 1 t
+    i q z NM, E, M t
+      v K, 0 t
+      w b l K, M, q z SRC, a D, K, z SRC, a z NP, E, K t  v K, a K, 1 t  e
+      i q K, M t  r E t  e
+    e
+    v H, h a H, 1, NHA t
+  e
+  v z NP, gNN, D t
+  v z NM, gNN, M t
+  v gNN, a gNN, 1 t
+  v z HA, H, gNN t
+  r s gNN, 1 t
+e
+
+f JETON, K, V, L, C t
+  i b n gVL, b c ATOME, c DERNIER, c ATOME, K t
+    c ERR, L, C t  p "virgule manquante\n" t  q 1 t
+  o b gVL, b c MINI, K, n z EX, K t
+    c ERR, gVL, gVC t  p "virgule superflue\n" t  q 1 t
+  e
+  v z TK, gNT, K t  v z TV, gNT, V t
+  v z TL, gNT, L t  v z TC, gNT, C t
+  v gNT, a gNT, 1 t
+  v gVL, 0 t
+e
+
+# Valeur du nombre situé en P, ou -1 s'il est trop grand
+f ENTIER, P t
+  v V, 0 t
+  w c CHIFFRE, z SRC, P t
+    v A, s z SRC, P, 48 t
+    i l d s MAXINT, A, 10, V t  r u 1 t  e
+    v V, a m V, 10, A t
+    v P, a P, 1 t
+  e
+  r V t
+e
+
+f LEXER t
+  v P, 4 t  v L, 1 t  v K, 1 t                      # position, ligne, colonne
+  w l P, gN t
+    v C, z SRC, P t
+    v D, P t                                        # début du jeton
+    v P, a P, 1 t
+    i q C, NL t
+      v L, a L, 1 t  v K, 0 t
+    o o q C, ESPACE, o q C, TABULATION, q C, CR t
+    o q C, DIESE t
+      w b l P, gN, x z SRC, P, NL t
+        v K, a K, n c SUITE, z SRC, P t
+        v P, a P, 1 t
+      e
+    o q C, VIRGULE t
+      v A, c DERNIER t
+      i o gVL, n o c ATOME, A, q A, LK t
+        c ERR, L, K t  p "virgule superflue\n" t  q 1 t
+      e
+      v gVL, L t  v gVC, K t
+    o c MINI, C t
+      c JETON, C, 0, L, K t
+    o c CHIFFRE, C t
+      w c CHIFFRE, z SRC, P t  v P, a P, 1 t  e
+      c JETON, NOMBRE, c ENTIER, D, L, K t
+      i l z TV, s gNT, 1, 0 t
+        c ERR, L, K t  p "entier trop grand\n" t  q 1 t
+      e
+      v K, s a K, P, a D, 1 t
+    o c MAJ, C t
+      w o c MAJ, z SRC, P, c CHIFFRE, z SRC, P t  v P, a P, 1 t  e
+      c JETON, NOM, c NUMERO, D, s P, D, L, K t
+      v K, s a K, P, a D, 1 t
+    o q C, GUILLEMET t
+      v A, K t
+      w b x z SRC, P, GUILLEMET, b x z SRC, P, NL, l P, gN t
+        i q z SRC, P, ANTISLASH t  v P, a P, 1 t  v K, a K, 1 t  e
+        i x z SRC, P, NL t
+          v K, a K, n c SUITE, z SRC, P t
+          v P, a P, 1 t
+        e
+      e
+      i x z SRC, P, GUILLEMET t
+        c ERR, L, A t  p "guillemet non fermé\n" t  q 1 t
+      e
+      v P, a P, 1 t  v K, a K, 1 t
+      c JETON, CHAINE, a D, 1, L, A t
+    y
+      c ERR, L, K t  p "caractère interdit\n" t  q 1 t
+    e
+    v K, a K, 1 t
+  e
+  i gVL t
+    c ERR, gVL, gVC t  p "virgule superflue\n" t  q 1 t
+  e
+  v z TK, gNT, FIN t  v z TL, gNT, L t  v z TC, gNT, K t
+e
+
+# ---------------------------------------------------------------- outils du parseur
+f VU t      r z TK, gI t  e                         # genre du jeton courant
+f AVANCE t  v gI, a gI, 1 t  e
+
+# Consomme un jeton du genre K et rend sa valeur
+f VEUT, K t
+  i q c VU, K t
+    c AVANCE t
+    r z TV, s gI, 1 t
+  e
+  c ERJ, gI t
+  i q K, NOM t     p "nom" t
+  o q K, NOMBRE t  p "nombre" t
+  y                p "'" t  pt K t  p "'" t
+  e
+  p " attendu\n" t
+  q 1 t
+e
+
+f PASCONSTANTE, T t
+  i z KD, z TV, T t
+    c ERJ, T t  p "ce nom est celui d'une constante\n" t  q 1 t
+  e
+e
+
+# En-tête de fonction : enregistre les paramètres, rend leur nombre
+f ENTETE t
+  c AVANCE t
+  c VEUT, NOM t
+  v gFN, a gFN, 1 t
+  v D, gI t
+  v P, gNP t
+  v M, 0 t                                          # mots : un par nombre, deux par tableau
+  w o q c VU, NOM, q c VU, LZ t
+    v B, q c VU, LZ t
+    i B t  c AVANCE t  e
+    v X, c VEUT, NOM t
+    i o b B, q z ZF, X, gFN, b n B, q z LF, X, gFN t
+      c ERJ, s gI, 1 t  p "paramètre en double\n" t  q 1 t
+    e
+    i B t
+      v z ZF, X, gFN t  v z ZD, X, M t
+      v z ZM, X, 1 t
+    y
+      c PASCONSTANTE, s gI, 1 t
+      v z LF, X, gFN t  v z LD, X, M t
+    e
+    v M, a M, a 1, B t
+    v z PZ, gNP, B t
+    v gNP, a gNP, 1 t
+  e
+  v K, D t                                          # le dernier mot empilé est en [rbp + 16]
+  w l K, gI t
+    i q z TK, K, LZ t
+      v K, a K, 1 t
+      v X, z TV, K t
+      v z ZD, X, m 8, a 1, s M, z ZD, X t
+    y
+      v X, z TV, K t
+      v z LD, X, m 8, a 1, s M, z LD, X t
+    e
+    v K, a K, 1 t
+  e
+  v gMOTS, M t
+  c VEUT, LT t
+  r s gNP, P t
+e
+
+# Évalue une expression faite de nombres et de constantes déjà définies
+f EVALUE t
+  v T, gI t
+  v K, c VU t
+  v V, z TV, T t
+  c AVANCE t
+  i q K, NOMBRE t  r V t  e
+  i q K, NOM t
+    i n z KD, V t
+      c ERJ, T t  p "constante inconnue à cet endroit\n" t  q 1 t
+    e
+    r z KV, V t
+  e
+  i o n z EX, K, o q K, LC, o q K, LG, o q K, LJ, o q K, LK, q K, LZ t
+    c ERJ, T t  p "valeur constante attendue\n" t  q 1 t
+  e
+  v A, c EVALUE t
+  i q K, LU t  r u A t
+  o q K, LN t  r n A t
+  e
+  v B, c EVALUE t
+  i q K, LA t  r a A, B t
+  o q K, LS t  r s A, B t
+  o q K, LM t  r m A, B t
+  o q K, LL t  r l A, B t
+  o q K, LQ t  r q A, B t
+  o q K, LX t  r x A, B t
+  o q K, LB t  r b A, B t
+  o q K, LO t  r o A, B t
+  o o n B, b q B, u 1, q A, MININT t
+    c ERJ, T t  p "division impossible dans une constante\n" t  q 1 t
+  o q K, LD t  r d A, B t
+  e
+  r h A, B t
+e
+
+# Passe 1 : arité des fonctions, adresses des globales et des tableaux, valeur des constantes
+f PASSEUN t
+  v PROF, 0 t
+  w c VU t
+    v K, c VU t
+    v T, a gI, 1 t                                  # le nom, s'il y en a un
+    i q K, LF t
+      v P, gNP t
+      v N, c ENTETE t
+      v X, z TV, T t
+      i z FA, X t
+        c ERJ, T t  p "fonction déjà définie\n" t  q 1 t
+      e
+      v z FA, X, a N, 1 t  v z FP, X, P t  v z FM, X, gMOTS t
+      v PROF, a PROF, 1 t
+    y
+      c AVANCE t
+      v PROF, s a PROF, o q K, LI, q K, LW, q K, LE t
+    e
+    i PROF t
+    o q K, LZ t
+      v X, c VEUT, NOM t
+      v N, c EVALUE t
+      i z TA, X t
+        c ERJ, T t  p "tableau déjà déclaré\n" t  q 1 t
+      o o l N, 1, l s MAXCASES, gCASES, N t
+        c ERJ, a T, 1 t  p "taille invalide\n" t  q 1 t
+      e
+      v gCASES, a gCASES, N t
+      v z TA, X, gZERO t  v z TS, X, N t
+      v gZERO, a gZERO, m 4, N t
+    o q K, LK t
+      v X, c VEUT, NOM t
+      i z KD, X t
+        c ERJ, T t  p "constante déjà définie\n" t  q 1 t
+      e
+      v z KV, X, c EVALUE t
+      v z KD, X, 1 t
+    o b q K, LV, q c VU, LG t
+      c AVANCE t
+      v X, c VEUT, NOM t
+      i z GA, X t
+        c ERJ, a T, 1 t  p "globale déjà déclarée\n" t  q 1 t
+      e
+      v z GA, X, gZERO t
+      v gZERO, a gZERO, 4 t
+      w c DEBUTE, c VU t  c AVANCE t  e             # la valeur attend la passe 2
+    e
+  e
+  i x z FA, 0, 1 t
+    c ERJ, gNT t  p "il faut une fonction MAIN sans paramètre\n" t  q 1 t
+  e
+  v gI, 0 t
+e
+
+# ---------------------------------------------------------------- code machine
+f O, A t          v z CODE, gNC, A t  v gNC, a gNC, 1 t  e
+f OO, A, B t      c O, A t  c O, B t  e
+f OOO, A, B, C t  c O, A t  c O, B t  c O, C t  e
+
+f OCTETBAS, X t   r h a h X, 256, 256, 256 t  e     # 0 à 255, même si X est négatif
+f DECALE, X t     r d s X, c OCTETBAS, X, 256 t  e  # X décalé de 8 bits à droite
+
+# Écrit X sur 4 octets, poids faible d'abord
+f POSE, P, X t
+  v K, 0 t
+  w l K, 4 t
+    v z CODE, a P, K, c OCTETBAS, X t
+    v X, c DECALE, X t
+    v K, a K, 1 t
+  e
+e
+f OM, X t   c POSE, gNC, X t  v gNC, a gNC, 4 t  e
+f OPM, A, X t  c O, A t  c OM, X t  e               # un octet, puis 4
+
+# Saut en avant : JMP, JZ, JNZ ou JB. Rend la position à fermer par ICI.
+f SAUT, A t
+  i x A, JMP t  c O, 15 t  e
+  c OPM, A, 0 t
+  r s gNC, 4 t
+e
+f ICI, P t          c POSE, P, s s gNC, P, 4 t  e
+f RETOUR, P t       c OPM, JMP, s s P, gNC, 5 t  e           # saut en arrière vers P
+f SUPPORT, OP, A t  c OPM, OP, s s A, BASE, a gNC, 5 t  e    # OP : CALL ou JMP
+f VRAI, A t         c OOO, 15, A, 192 t  c OOO, 15, 182, 192 t  e    # setcc al ; movzx eax, al
+f TEST t            c OO, 133, 192 t  e                      # test eax, eax
+f APPEL, X t
+  c O, CALL t
+  v z AP, gNA, gNC t  v z AN, gNA, X t
+  v gNA, a gNA, 1 t
+  c OM, 0 t
+e
+
+# ---------------------------------------------------------------- expressions
+f GLOBALE t                                         # rend l'adresse
+  v X, c VEUT, NOM t
+  i n z GA, X t
+    c ERJ, s gI, 1 t  p "globale non déclarée\n" t  q 1 t
+  o b gINIT, n z GO, X t
+    c ERJ, s gI, 1 t  p "globale lue avant son initialisation\n" t  q 1 t
+  e
+  r z GA, X t
+e
+
+f TABLEAU t                                         # rend le numéro de son nom
+  v X, c VEUT, NOM t
+  i b n z TA, X, x z ZF, X, gFN t
+    c ERJ, s gI, 1 t  p "tableau non déclaré\n" t  q 1 t
+  e
+  r X t
+e
+
+# Tableau et indice : laisse l'indice vérifié dans eax, rend le numéro du nom
+f CASE t
+  v T, gI t
+  v X, c TABLEAU t
+  v B, q z ZF, X, gFN t                             # tableau reçu en paramètre ?
+  c EXPR t
+  i B t  c OO, 59, 133 t  c OM, s z ZD, X, 8 t      # cmp eax, [taille]
+  y      c OPM, 61, z TS, X t                       # cmp eax, taille
+  e
+  v F, c SAUT, JB t
+  c OO, 137, 199 t                                  # mov edi, eax
+  i B t  c OO, 139, 181 t  c OM, s z ZD, X, 8 t     # mov esi, [taille]
+  y      c OPM, 190, z TS, X t                      # mov esi, taille
+  e
+  c OPM, 186, z TN, X t                             # mov edx, nom
+  c OPM, 185, z TL, T t                             # mov ecx, ligne
+  c SUPPORT, JMP, RINDICE t
+  c ICI, F t
+  r X t
+e
+
+f LIRECASE, X t                                     # eax = case eax du tableau X
+  i q z ZF, X, gFN t
+    c OO, 139, 141 t  c OM, z ZD, X t               # mov ecx, [adresse]
+    c OOO, 139, 4, 129 t                            # mov eax, [rcx + rax*4]
+  y
+    c OOO, 139, 4, 133 t  c OM, z TA, X t           # mov eax, [rax*4 + adresse]
+  e
+e
+
+f ECRIRECASE, X t                                   # case (au sommet de la pile) du tableau X = eax
+  i q z ZF, X, gFN t
+    c O, 90 t                                       # pop rdx
+    c OO, 139, 141 t  c OM, z ZD, X t               # mov ecx, [adresse]
+    c OOO, 137, 4, 145 t                            # mov [rcx + rdx*4], eax
+  y
+    c O, 89 t                                       # pop rcx
+    c OOO, 137, 4, 141 t  c OM, z TA, X t           # mov [rcx*4 + adresse], eax
+  e
+e
+
+# Empile l'adresse et la taille d'un tableau passé en argument
+f PASSER t
+  i x c VU, LZ t
+    c ERJ, gI t  p "cet argument doit être un tableau\n" t  q 1 t
+  e
+  c AVANCE t
+  v X, c TABLEAU t
+  i q z ZF, X, gFN t
+    c OO, 255, 181 t  c OM, z ZD, X t               # push [adresse] ; push [taille]
+    c OO, 255, 181 t  c OM, s z ZD, X, 8 t
+  y
+    c OPM, 104, z TA, X t  c OPM, 104, z TS, X t
+  e
+e
+
+# Si le jeton courant est un nombre, une constante ou une locale connue, le charge
+# dans eax (R = 0) ou ecx (R = 1) et rend 1. Sinon, ne fait rien et rend 0.
+f CHARGE, R t
+  v K, c VU t
+  v V, z TV, gI t
+  i q K, NOMBRE t
+    c OPM, a 184, R, V t
+  o b q K, NOM, z KD, V t
+    c OPM, a 184, R, z KV, V t
+  o b q K, NOM, q z LF, V, gFN t
+    c OO, 139, a 133, m 8, R t  c OM, z LD, V t
+  y
+    r 0 t
+  e
+  c AVANCE t
+  r 1 t
+e
+
+f APPELER t
+  v X, c VEUT, NOM t
+  i n z FA, X t
+    c ERJ, s gI, 1 t  p "fonction inconnue\n" t  q 1 t
+  e
+  v N, s z FA, X, 1 t
+  v K, 0 t
+  w l K, N t
+    i z PZ, a z FP, X, K t
+      c PASSER t
+    o n c DEBUTE, c VU t
+      c ERJ, gI t  p "argument manquant\n" t  q 1 t
+    y
+      c EXPR t
+      c O, 80 t                                     # push rax
+    e
+    v K, a K, 1 t
+  e
+  c APPEL, X t
+  i N t  c OOO, 72, 129, 196 t  c OM, m 8, z FM, X t  e      # add rsp
+e
+
+# Compile une expression : résultat dans eax
+f EXPR t
+  i c CHARGE, 0 t  r 0 t  e
+  v K, c VU t
+  i q K, NOM t
+    c ERJ, gI t  p "variable locale lue avant toute affectation\n" t  q 1 t
+  o n z EX, K t
+    c ERJ, gI t  p "expression attendue\n" t  q 1 t
+  e
+  c AVANCE t
+  i b q K, LG, q c VU, LK t
+    c AVANCE t
+    c SUPPORT, CALL, RCAR t
+  o q K, LG t
+    v A, c GLOBALE t
+    c OOO, 139, 4, 37 t  c OM, A t                  # mov eax, [A]
+  o q K, LK t
+    c SUPPORT, CALL, RLIRE t
+  o q K, LZ t
+    c LIRECASE, c CASE t
+  o q K, LJ t
+    c EXPR t
+    c SUPPORT, CALL, RHASARD t
+  o q K, LU t
+    c EXPR t
+    c OO, 247, 216 t                                # neg eax
+  o q K, LN t
+    c EXPR t
+    c TEST t
+    c VRAI, SETE t
+  o q K, LC t
+    c APPELER t
+  o o q K, LB, q K, LO t
+    c EXPR t
+    c TEST t
+    v F, c SAUT, a JZ, q K, LO t
+    c EXPR t
+    c TEST t
+    c ICI, F t
+    c VRAI, SETNE t
+  y                                                 # deux opérandes : eax, puis ecx
+    c EXPR t
+    i n c CHARGE, 1 t
+      c O, 80 t  c EXPR t  c OOO, 137, 193, 88 t    # push rax ; ... ; mov ecx, eax ; pop rax
+    e
+    i q K, LA t       c OO, 1, 200 t                # add eax, ecx
+    o q K, LS t       c OO, 41, 200 t               # sub
+    o q K, LM t       c OOO, 15, 175, 193 t         # imul
+    o q K, LD t       c OOO, 153, 247, 249 t        # cdq ; idiv ecx
+    o q K, LH t       c OOO, 153, 247, 249 t  c OO, 137, 208 t     # et mov eax, edx
+    y
+      c OO, 57, 200 t                               # cmp eax, ecx
+      i q K, LL t  c VRAI, SETL t
+      o q K, LQ t  c VRAI, SETE t
+      y            c VRAI, SETNE t
+      e
+    e
+  e
+e
+
+# ---------------------------------------------------------------- instructions
+f TEXTE, T t
+  v P, z TV, T t
+  v F, c SAUT, JMP t
+  v D, gNC t
+  w x z SRC, P, GUILLEMET t
+    v C, z SRC, P t
+    i q C, ANTISLASH t
+      v P, a P, 1 t
+      v C, z SRC, P t
+      i q C, LN t
+        v C, NL t
+      o b x C, GUILLEMET, x C, ANTISLASH t
+        c ERJ, T t  p "échappement inconnu\n" t  q 1 t
+      e
+    e
+    c O, C t
+    v P, a P, 1 t
+  e
+  v N, s gNC, D t
+  c ICI, F t
+  c OPM, 190, a BASE, D t                           # mov esi, adresse
+  c OPM, 186, N t                                   # mov edx, longueur
+  c SUPPORT, CALL, RTEXTE t
+e
+
+f AFFECTE t
+  i q c VU, LZ t
+    c AVANCE t
+    v X, c CASE t
+    c O, 80 t
+    c EXPR t
+    c ECRIRECASE, X t
+  o q c VU, LG t
+    c AVANCE t
+    v A, c GLOBALE t
+    c EXPR t
+    c OOO, 137, 4, 37 t  c OM, A t                  # mov [A], eax
+  y
+    v X, c VEUT, NOM t
+    c PASCONSTANTE, s gI, 1 t
+    c EXPR t
+    i x z LF, X, gFN t
+      v z LF, X, gFN t
+      v gNL, a gNL, 1 t
+      v z LD, X, m u 8, gNL t
+    e
+    c OO, 137, 133 t  c OM, z LD, X t               # mov [rbp + décalage], eax
+  e
+e
+
+f AFFICHE t
+  i q c VU, LT t
+    c AVANCE t
+    c EXPR t
+    c SUPPORT, CALL, ROCTET t
+  o q c VU, CHAINE t
+    c AVANCE t
+    c TEXTE, s gI, 1 t
+  y
+    c EXPR t
+    c SUPPORT, CALL, RECRIRE t
+  e
+e
+
+# Condition et t, puis saut si elle est fausse. Rend la position du saut.
+f CONDITION t
+  c EXPR t
+  c VEUT, LT t
+  c TEST t
+  r c SAUT, JZ t
+e
+
+# Ce qui suit i, ou o
+f SI, BOUCLE t
+  v F, c CONDITION t
+  v R, c BLOC, 1, BOUCLE t
+  i q R, LE t
+    c ICI, F t
+  y
+    v D, c SAUT, JMP t
+    c ICI, F t
+    i q R, LO t  c SI, BOUCLE t
+    y            c BLOC, 0, BOUCLE t
+    e
+    c ICI, D t
+  e
+e
+
+f TANTQUE t
+  v B, gNB t
+  v D, gNC t
+  v F, c CONDITION t
+  c BLOC, 0, 1 t
+  c RETOUR, D t
+  c ICI, F t
+  w l B, gNB t  v gNB, s gNB, 1 t  c ICI, z BR, gNB t  e
+e
+
+# Instructions jusqu'à e (ou aussi o, y si SINON). BOUCLE : j autorisé ? Rend la lettre de fin.
+f BLOC, SINON, BOUCLE t
+  w 1 t
+    v T, gI t
+    v K, c VU t
+    i n K t
+      c ERJ, T t  p "'e' manquant\n" t  q 1 t
+    e
+    c AVANCE t
+    i o q K, LE, b SINON, o q K, LY, q K, LO t  r K t
+    o q K, LI t  c SI, BOUCLE t
+    o q K, LW t  c TANTQUE t
+    y
+      i q K, LV t    c AFFECTE t
+      o q K, LP t    c AFFICHE t
+      o q K, LC t    c APPELER t
+      o q K, LR t    c EXPR t  c OO, 201, 195 t     # leave ; ret
+      o q K, LQ t    c EXPR t  c OO, 137, 195 t  c SUPPORT, JMP, RFIN t    # mov ebx, eax
+      o q K, LH t    c EXPR t  c SUPPORT, CALL, RSEMER t
+      o b q K, LJ, BOUCLE t
+        v z BR, gNB, c SAUT, JMP t
+        v gNB, a gNB, 1 t
+      o q K, LJ t
+        c ERJ, T t  p "'j' en dehors d'une boucle 'w'\n" t  q 1 t
+      y
+        c ERJ, T t  p "instruction attendue\n" t  q 1 t
+      e
+      c VEUT, LT t
+    e
+  e
+e
+
+# ---------------------------------------------------------------- passe 2 : produit le code
+f NOMSTABLEAUX t                                    # pour les messages d'erreur
+  v X, 0 t
+  w l X, gNN t
+    i o z TA, X, z ZM, X t
+      v z TN, X, a BASE, gNC t
+      v K, 0 t
+      w l K, z NM, X t  c O, z SRC, a z NP, X, K t  v K, a K, 1 t  e
+      c O, 0 t
+    e
+    v X, a X, 1 t
+  e
+e
+
+f FONCTION t                                        # le corps, puis le prologue, qui y saute
+  v X, z TV, a gI, 1 t
+  c ENTETE t
+  v gNL, 0 t
+  v D, gNC t
+  c BLOC, 0, 0 t
+  c OO, 49, 192 t  c OO, 201, 195 t                 # xor eax, eax ; leave ; ret
+  v z FD, X, gNC t
+  c O, 85 t  c OOO, 72, 137, 229 t                  # push rbp ; mov rbp, rsp
+  c OO, 49, 192 t
+  w gNL t  c O, 80 t  v gNL, s gNL, 1 t  e          # locales à 0
+  c RETOUR, D t
+e
+
+f PASSEDEUX t                                       # rend la position du point d'entrée
+  c BLOB t
+  c NOMSTABLEAUX t
+  v ENTREE, gNC t
+  c SUPPORT, CALL, RDEBUT t
+  v F, c SAUT, JMP t                                # les initialisations de globales s'enchaînent par sauts
+  w c VU t
+    i q c VU, LF t
+      c FONCTION t
+    o o q c VU, LZ, q c VU, LK t                    # déjà traités en passe 1
+      v gI, a gI, 2 t
+      c EVALUE t
+      c VEUT, LT t
+    y
+      c VEUT, LV t
+      c VEUT, LG t
+      v X, c VEUT, NOM t
+      v gFN, a gFN, 1 t                             # aucune locale visible
+      v gINIT, 1 t
+      c ICI, F t
+      c EXPR t
+      c OOO, 137, 4, 37 t  c OM, z GA, X t
+      v F, c SAUT, JMP t
+      c VEUT, LT t
+      v z GO, X, 1 t
+      v gINIT, 0 t
+    e
+  e
+  c ICI, F t
+  c APPEL, 0 t
+  c OO, 137, 195 t                                  # mov ebx, eax
+  c SUPPORT, JMP, RFIN t
+  w gNA t
+    v gNA, s gNA, 1 t
+    c POSE, z AP, gNA, s s z FD, z AN, gNA, z AP, gNA, 4 t
+  e
+  r ENTREE t
+e
+
+# ---------------------------------------------------------------- exécutable
+f MOT, X t                                          # 4 octets sur la sortie
+  v K, 0 t
+  w l K, 4 t
+    pt X t
+    v X, c DECALE, X t
+    v K, a K, 1 t
+  e
+e
+f LONG, X t  c MOT, X t  c MOT, 0 t  e              # 8 octets
+
+f SEGMENT, GENRE, DROITS, ADR, FICHIER, MEMOIRE, ALIGNE t
+  c MOT, GENRE t  c MOT, DROITS t  c LONG, 0 t
+  c LONG, ADR t  c LONG, ADR t
+  c LONG, FICHIER t  c LONG, MEMOIRE t  c LONG, ALIGNE t
+e
+
+f ECRIRE, ENTREE t
+  c MOT, 1179403647 t  c MOT, 65794 t  c LONG, 0 t  # \x7fELF, 64 bits, petit-boutiste
+  c MOT, 4063234 t  c MOT, 1 t                      # exécutable, x86-64
+  c LONG, a BASE, ENTREE t
+  c LONG, 64 t  c LONG, 0 t  c MOT, 0 t
+  c MOT, 3670080 t  c MOT, 3 t  c MOT, 0 t
+  v N, a gNC, ENTETES t
+  c SEGMENT, 1, 5, ORIGINE, N, N, 4096 t            # code : lecture et exécution
+  c SEGMENT, 1, 6, ZERO, 0, s gZERO, ZERO, 4096 t   # variables : lecture et écriture
+  c SEGMENT, 1685382481, 6, 0, 0, 0, 16 t           # pile non exécutable
+  v K, 0 t
+  w l K, gNC t  pt z CODE, K t  v K, a K, 1 t  e
+e
+
+f PREPARE t
+  v z EX, LA, 1 t  v z EX, LB, 1 t  v z EX, LC, 1 t  v z EX, LD, 1 t
+  v z EX, LG, 1 t  v z EX, LH, 1 t  v z EX, LJ, 1 t  v z EX, LK, 1 t  v z EX, LL, 1 t
+  v z EX, LM, 1 t  v z EX, LN, 1 t  v z EX, LO, 1 t  v z EX, LQ, 1 t
+  v z EX, LS, 1 t  v z EX, LU, 1 t  v z EX, LX, 1 t  v z EX, LZ, 1 t
+  v z SRC, 0, 77 t  v z SRC, 1, 65 t  v z SRC, 2, 73 t  v z SRC, 3, 78 t
+  c NUMERO, 0, 4 t                                  # MAIN est le nom numéro 0
+  v C, gk t
+  w l u 1, C t  v z SRC, gN, C t  v gN, a gN, 1 t  v C, gk t  e
+e
+
+f MAIN t
+  c PREPARE t
+  c LEXER t
+  c PASSEUN t
+  c ECRIRE, c PASSEDEUX t
+e

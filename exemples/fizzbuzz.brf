@@ -1,0 +1,19 @@
+# FizzBuzz de 1 à 30, sur une ligne
+
+f MAIN t
+  v I, 1 t
+  w l I, 31 t
+    i n h I, 3 t  p "Fizz" t  e
+    i n h I, 5 t  p "Buzz" t  e
+    i b h I, 3, h I, 5 t  c NB, I t  e
+    p " " t
+    v I, a I, 1 t
+  e
+  p "\n" t
+e
+
+# Affiche un entier positif sans retour à la ligne, un chiffre à la fois (48 = code de 0)
+f NB, N t
+  i l 9, N t  c NB, d N, 10 t  e
+  pt a 48, h N, 10 t
+e

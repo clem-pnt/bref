@@ -1,0 +1,43 @@
+# Mélange puis trie un tableau : les fonctions reçoivent le tableau en argument
+k N, 10 t
+z CARTES, N t
+
+f ECHANGE, z T, I, J t
+  v X, z T, I t
+  v z T, I, z T, J t
+  v z T, J, X t
+e
+
+f MELANGE, z T, TAILLE t
+  v I, s TAILLE, 1 t
+  w l 0, I t
+    c ECHANGE, z T, I, j a I, 1 t
+    v I, s I, 1 t
+  e
+e
+
+f TRI, z T, TAILLE t
+  v I, 1 t
+  w l I, TAILLE t
+    v J, I t
+    w b l 0, J, l z T, J, z T, s J, 1 t
+      c ECHANGE, z T, J, s J, 1 t
+      v J, s J, 1 t
+    e
+    v I, a I, 1 t
+  e
+e
+
+f NB, X t  i l 9, X t  c NB, d X, 10 t  e  pt a 48, h X, 10 t  e
+f AFFICHE, z T, TAILLE t
+  v I, 0 t
+  w l I, TAILLE t  c NB, z T, I t  p " " t  v I, a I, 1 t  e
+  p "\n" t
+e
+
+f MAIN t
+  v I, 0 t
+  w l I, N t  v z CARTES, I, a I, 1 t  v I, a I, 1 t  e
+  c MELANGE, z CARTES, N t  p "Mélangé : " t  c AFFICHE, z CARTES, N t
+  c TRI, z CARTES, N t      p "Trié    : " t  c AFFICHE, z CARTES, N t
+e

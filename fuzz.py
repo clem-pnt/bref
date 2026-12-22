@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Compare C, code machine (et ses octets à ceux de GNU as) et brefc sur des programmes aléatoires : python3 fuzz.py [nombre] [graine]"""
+import os, random, subprocess, sys, tempfile
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
+import amorce, gen_elf, bref
+
+ENTREE = ' '.join(str(random.Random(0).randint(-2**31, 2**31 - 1)) for _ in range(5000))
+CONSTS = [0, 1, 2, 3, 7, 10, 255, 65536, 2**31 - 1, 'KA', 'KB', 'KC', 'KD']
+
+
+class Alea:
+    def __init__(self, graine):
+        self.r, self.fonctions = random.Random(graine), [('IDX', 'n')]
+
+    def expr(self, p):
+        r = self.r
+        if p <= 0 or r.random() < .15:
+            choix = r.random()
+            if choix < .45 and self.vars:
+                return r.choice(self.vars)
+            if choix < .65:
+                return 'g' + r.choice('AB')
+            return str(r.choice(CONSTS)) if self.feuille or r.random() < .7 else r.choice(['k', 'gk', 'cINC', 'cINC', 'j7'])
+        g = r.choice('asmasmdhlqxbonuzzcc' + 'j' * (not self.feuille))
+        if g in 'nuj':
+            return g + self.expr(p - 1)
+        if g in 'dh':                                   # jamais 0 ni -1
+            return self.app(g, self.expr(p - 1), r.choice(['1', '2', '3', '7', '10', '16', '641', '1000000007', '2147483647', 'u2', 'u5', 'KA', 'KB', 'KC', 'u1000', 'su2147483647,1', 'a1qgA,0']))
+        if g == 'z':
+            return self.indice(p)
+        if g == 'c':
+            if self.feuille or self.boucle or self.appels <= 0:
+                return 'g' + r.choice('AB')
+            self.appels -= 1
+            return self.appel(p - 1)
+        return self.app(g, self.expr(p - 1), self.expr(p - 1))
+
+    def app(self, tete, *args):
+        out = tete
+        for a in args:
+            out += (',' if out[-1].isalnum() and not out[-1].islower() and not a[0].islower() else '') + a
+        return out
+
+    def appel(self, p):
+        nom, genres = self.r.choice(self.fonctions)
+        return self.app('c' + nom, *['z' + self.r.choice(self.tabs) if g == 'z' else self.expr(p) for g in genres])
+
+    def indice(self, p):
+        r, z = self.r.random(), 'z' + self.r.choice(self.tabs)
+        if r < .02:                                     # parfois hors limites
+            return self.app(z, self.expr(p - 1))
+        if r < .3:
+            return z + ',' + str(self.r.randint(0, 6))
+        if self.feuille:
+            return self.app(z, self.app('b', self.expr(p - 1), self.expr(p - 1)))
+        return self.app(z, self.app('cIDX', self.expr(p - 1)))
+
+    def instr(self, p):
+        r, g = self.r, self.r.choice('vvvggzziiw' if self.feuille and p > 0 else 'vvvggz' if self.feuille else 'vvvggzzpiiwc')
+        if g == 'v':
+            nom = r.choice(['X', 'Y', 'Z', 'U', 'V', 'W', 'P', 'Q'])
+            s = self.app('v' + nom, self.expr(3)) + 't'
+            if nom in self.vars and r.random() < .3:        # vX,sY,X : la cible est aussi l'opérande de droite
+                s = self.app('v' + nom, self.app(r.choice('asmlqxbo'), self.expr(1), nom)) + 't'
+            self.vars += [nom] * (nom not in self.vars)
+            return s
+        if g == 'g':
+            return self.app('vg' + r.choice('AB'), self.expr(3)) + 't'
+        if g == 'z':
+            return self.app('v' + self.indice(3), self.expr(3)) + 't'
+        if g == 'p' or p <= 0 and not self.feuille:
+            if r.random() < .2:
+                return 'p"' + ''.join(r.choices(['a', 'Z', '7', ' ', '#', ',', '?', '%', 'é', '€', '\\n', '\\"', '\\\\'], k=r.randint(0, 9))) + '"t'
+            return r.choice(['p', 'p', 'pt']) + self.expr(4) + 't'
+        if g == 'c':
+            if self.boucle:
+                return 'pgAt'
+            return self.appel(2) + 't'
+        if g == 'i':
+            if r.random() < .03:
+                return 'i' + self.expr(3) + 'tq' + self.expr(2) + 'te'
+            s = 'i' + self.expr(3) + 't' + self.bloc(p - 1)
+            while r.random() < .35:
+                s += 'o' + self.expr(2) + 't' + self.bloc(p - 1)
+            return s + ('y' + self.bloc(p - 1) if r.random() < .5 else '') + 'e'
+        self.nb += 1
+        self.boucle += 1
+        c = f"C{self.nb}"
+        cond = f"l{c},{r.randint(1, 5)}"
+        if r.random() < .5:
+            cond = self.app('b', cond, r.choice([f"x{c},3", self.app('o1', self.expr(1)), self.expr(2)]))
+        s = f"v{c},0tw{cond}t"
+        s += f"v{c},a{c},1t" + self.bloc(p - 1)
+        s += ('i' + self.expr(2) + 'tjte' if r.random() < .4 else '') + self.bloc(p - 1) + 'e'
+        self.boucle -= 1
+        self.vars.append(c)
+        return s
+
+    def bloc(self, p):
+        return ''.join(self.instr(p) for _ in range(self.r.randint(1, 3)))
+
+    def programme(self):
+        out = 'kKA,u3tkKB,mKA,KAtzT,sKB,2tzR,KBtkKC,su2147483647,1tvgA,5tvgB,u9tfIDX,XtvX,hX,7tilX,0tvX,aX,7terXtefINCtvgA,agA,1tvgB,sgB,gAtrgBte'
+        for k in range(6):
+            n = self.r.randint(0, 7) if k < 5 else 0
+            nom = f"F{k}" if k < 5 else 'MAIN'
+            self.vars = ['X', 'Y', 'P1', 'P2', 'P3', 'P4', 'P5'][:n]
+            self.boucle, self.nb, self.appels = 0, 0, 3
+            self.feuille = k < 5 and self.r.random() < .4       # sans appel ni entrée/sortie
+            # paramètres mêlés : nombres et tableaux (zT masque alors le tableau T du fichier)
+            recus = self.r.sample(['T', 'S'], self.r.choice([0, 0, 1, 2])) if k < 5 else []
+            params = self.vars + ['z' + t for t in recus]
+            self.r.shuffle(params)
+            self.tabs = sorted({'T', 'R', *recus})
+            genres = ''.join('z' if p[0] == 'z' else 'n' for p in params)
+            out += self.app('f' + nom, *params) + 't' + ('h5t' if k == 5 else '')
+            if self.vars and self.r.random() < .4:             # sortie anticipée, comme FACT
+                out += 'i' + self.expr(2) + 't' + self.r.choice(['', 'vgA,3t']) + 'r' + self.expr(1) + 'te'
+            out += ''.join(self.instr(2) for _ in range(self.r.randint(2, 6))) + 'r' + self.expr(4) + 'te'
+            self.fonctions.append((nom, genres))
+        return out + 'kKD,obKA,0lKC,KAt'
+
+
+ATELIER = tempfile.TemporaryDirectory()
+BREFC = os.path.join(ATELIER.name, 'brefc')                 # compilé par lui-même
+
+
+def preparer():
+    if not os.path.exists(BREFC):
+        amorce.amorcer(BREFC)
+
+
+def pool():                             # des processus : avec des threads, un exécutable en cours
+    return ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2), get_context('fork'))  # d'écriture bloque son lancement
+
+
+def memes_octets(s, d):
+    """gen_elf doit produire les mêmes octets que as + ld aux mêmes adresses."""
+    code, rodata, _, _, debut = gen_elf.assembler(s)
+    objet, lie = os.path.join(d, 'o'), os.path.join(d, 'lie')
+    subprocess.run(['as', '-o', objet, '-'], input=s, text=True, encoding='utf-8', check=True)
+    subprocess.run(['ld', '-z', 'noseparate-code', *(f'--section-start=.{n}={a:#x}' for n, a in debut.items()),
+                    '-o', lie, objet], check=True)
+    for nom, attendu in (('text', code), ('rodata', rodata)):
+        bin = os.path.join(d, nom)
+        subprocess.run(['objcopy', '-O', 'binary', '-j', '.' + nom, lie, bin], check=True)
+        with open(bin, 'rb') as f:
+            assert f.read() == attendu, f".{nom} : octets différents de ceux de as\n{s}"
+
+
+def lancer(exe):
+    try:
+        r = subprocess.run([exe], input=ENTREE.encode(), capture_output=True, timeout=5)
+        return r.returncode, r.stdout, r.stderr
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def essai(graine):
+    src = Alea(graine).programme()
+    with tempfile.TemporaryDirectory() as d:
+        a, b = os.path.join(d, 'a'), os.path.join(d, 'b')
+        subprocess.run(['cc', *bref.CFLAGS, '-w', '-x', 'c', '-', '-o', a], input=bref.transpiler(src), text=True, check=True)
+        s = bref.assembler(src)
+        memes_octets(s, d)
+        bref.compiler_elf(s, b)
+        code, octets = amorce.compiler(BREFC, src)
+        assert code == 0, f"brefc refuse la graine {graine} : {octets[:200]}\n{src}"
+        c = os.path.join(d, 'c')
+        amorce.ecrire(c, octets)
+        ra, rb, rc = lancer(a), lancer(b), lancer(c)
+    return graine, src, ra, rb, rc
+
+
+def comparer(nombre, graine=0):
+    """Rend (complets, arrêtés sur erreur, trop longs) ; lève AssertionError au premier écart."""
+    bilan = [0, 0, 0]
+    preparer()
+    with pool() as p:
+        for g, src, ra, rb, rc in p.map(essai, range(graine, graine + nombre), chunksize=4):
+            assert ra == rb == rc, f"écart, graine {g}\n{src}\nC   : {ra}\nelf : {rb}\nulc : {rc}"
+            bilan[2 if ra is None else 1 if ra[2] else 0] += 1
+    return bilan
+
+
+if __name__ == '__main__':
+    n, g = [int(x) for x in sys.argv[1:]] + [300, 0][len(sys.argv) - 1:]
+    print("aucun écart : %d complets, %d arrêtés sur erreur, %d trop longs" % tuple(comparer(n, g)))

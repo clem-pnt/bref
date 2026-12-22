@@ -1,0 +1,19 @@
+# Crible d'Ératosthène : combien de nombres premiers sous 1000 ?
+z BARRE, 1000 t
+
+f MAIN t
+  v NB, 0 t
+  v I, 2 t
+  w l I, 1000 t
+    i n z BARRE, I t
+      v NB, a NB, 1 t
+      v M, m I, I t
+      w l M, 1000 t
+        v z BARRE, M, 1 t
+        v M, a M, I t
+      e
+    e
+    v I, a I, 1 t
+  e
+  p NB t
+e

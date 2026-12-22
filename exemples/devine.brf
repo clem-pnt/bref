@@ -1,0 +1,15 @@
+# Devine le nombre
+f MAIN t
+  v SECRET, a 1, j 100 t
+  v ESSAIS, 0 t
+  p "Je pense à un nombre de 1 à 100.\n" t
+  w 1 t
+    p "Ton idée ? " t
+    v X, k t
+    v ESSAIS, a ESSAIS, 1 t
+    i l X, SECRET t    p "Plus grand.\n" t
+    o l SECRET, X t    p "Plus petit.\n" t
+    y                  p "Gagné ! Nombre d'essais : " t  p ESSAIS t  j t
+    e
+  e
+e

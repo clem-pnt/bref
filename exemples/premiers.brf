@@ -1,0 +1,24 @@
+# Nombres premiers inférieurs à 50, puis leur somme
+
+f PREMIER, N t
+  i l N, 2 t  r 0 t  e
+  v D, 2 t
+  w n l N, m D, D t          # tant que D*D <= N
+    i q h N, D, 0 t  r 0 t  e
+    v D, a D, 1 t
+  e
+  r 1 t
+e
+
+f MAIN t
+  v N, 0 t
+  v SOMME, 0 t
+  w l N, 50 t
+    i c PREMIER, N t
+      p N t
+      v SOMME, a SOMME, N t
+    e
+    v N, a N, 1 t
+  e
+  p SOMME t
+e

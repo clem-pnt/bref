@@ -1,0 +1,38 @@
+# Récursivité, récursivité mutuelle, appel vers l'avant, else
+
+f MAIN t
+  p c FACT, 10 t
+  p c FIB, 20 t
+  p c PAIR, 7 t
+  p c PGCD, 1071, 462 t
+  p c SIGNE, u 42 t
+e
+
+f FACT, N t
+  i l N, 2 t  r 1 t  y  r m N, c FACT, s N, 1 t  e
+e
+
+f FIB, N t
+  i l N, 2 t  r N t  e
+  r a c FIB, s N, 1, c FIB, s N, 2 t
+e
+
+f PAIR, N t    i n N t  r 1 t  e  r c IMPAIR, s N, 1 t  e
+f IMPAIR, N t  i n N t  r 0 t  e  r c PAIR, s N, 1 t    e
+
+f PGCD, A, B t
+  w B t
+    v T, h A, B t
+    v A, B t
+    v B, T t
+  e
+  r A t
+e
+
+f SIGNE, X t
+  i l X, 0 t
+    r u 1 t
+  y i l 0, X t
+    r 1 t
+  e e
+e

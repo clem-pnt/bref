@@ -1,0 +1,22 @@
+# Petite calculatrice : lit « nombre opérateur nombre », avec des espaces, par exemple 12 * 3
+k PLUS, 43 t   k MOINS, 45 t   k FOIS, 42 t   k DIVISE, 47 t   k ESPACE, 32 t
+
+f ERREUR, CODE t
+  p "opération impossible\n" t
+  q CODE t
+e
+
+f MAIN t
+  v A, k t
+  v OP, gk t
+  w q OP, ESPACE t  v OP, gk t  e
+  v B, k t
+  i q OP, PLUS t     p a A, B t
+  o q OP, MOINS t    p s A, B t
+  o q OP, FOIS t     p m A, B t
+  o b q OP, DIVISE, B t
+    p d A, B t
+  y
+    c ERREUR, 2 t
+  e
+e

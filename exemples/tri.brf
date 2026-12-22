@@ -1,0 +1,20 @@
+# Lit N puis N entiers, les affiche triés (tri par insertion)
+z TAB, 1000 t
+
+f MAIN t
+  v N, k t
+  v I, 0 t
+  w l I, N t
+    v X, k t
+    v J, I t
+    w l 0, J t
+      i n l X, z TAB, s J, 1 t  j t  e      # stop si TAB[J-1] <= X
+      v z TAB, J, z TAB, s J, 1 t
+      v J, s J, 1 t
+    e
+    v z TAB, J, X t
+    v I, a I, 1 t
+  e
+  v I, 0 t
+  w l I, N t  p z TAB, I t  v I, a I, 1 t  e
+e
