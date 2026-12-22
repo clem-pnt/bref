@@ -26,9 +26,11 @@ k ORIGINE, 4194304 t                      # adresse du fichier en mémoire
 k ENTETES, 232 t                          # taille des en-têtes ELF
 k BASE, a ORIGINE, ENTETES t              # adresse de CODE
 k ZERO, 268435456 t                       # adresse des variables
-k CALL, 232 t   k JMP, 233 t   k JB, 130 t   k JZ, 132 t   k JNZ, 133 t
+k CALL, 232 t   k JMP, 233 t   k JAE, 131 t   k JZ, 132 t   k JNZ, 133 t
 k SETE, 148 t   k SETNE, 149 t   k SETL, 156 t
 k ADD, 1 t   k SUB, 41 t   k CMP, 57 t   k IMUL, 175 t
+k BUDGET, 1500 t                          # jetons recopiés au plus dans une fonction
+k NIVEAUX, 2 t                            # recopies d'une fonction dans elle-même
 k NBREGS, 5 t                             # registres pour les locales : rbx, r12 à r15
 
 # ---------------------------------------------------------------- données
@@ -61,6 +63,16 @@ z AP, MAXAPPELS t      z AN, MAXAPPELS t  # appels à compléter : position, nom
 v gNA, 0 t
 z BR, MAXSORTIES t     v gNB, 0 t         # sorties de boucle à compléter
 z SF, MAXJETONS t      v gNF, 0 t         # sauts de conditions à compléter
+v gRI, 0 t                                # registre du dernier indice vérifié
+z IP, MAXAPPELS t      z IR, MAXAPPELS t  # indices à signaler s'ils sont faux : saut, registre
+z IX, MAXAPPELS t      z IL, MAXAPPELS t  #   tableau, ligne
+z IQ, MAXAPPELS t      v gNI, 0 t         #   reçu en paramètre ?
+z FE, MAXNOMS t        z FT, MAXNOMS t    # fonction à recopier : jeton de son premier paramètre, taille
+z FI, MAXNOMS t        z FV, MAXNOMS t    #   jeton où commence son corps (0 : ne pas la recopier), recopies en cours
+z PI, m 7, MAXAPPELS t v gPI, 0 t         # paramètres des recopies en cours, et ce que leur nom désignait
+v gRECOPIE, 0 t   v gRESTE, 0 t           # recopies emboîtées, jetons encore permis
+v gMOI, 0 t   v gREPRISE, 0 t             # fonction en cours, où la reprendre sans refaire son cadre (ou 0)
+v gNM, 0 t   v gNV, 0 t                   # le plus de cases de pile à la fois, dont celles des locales
 v gFN, 0 t   v gNL, 0 t                   # numéro de la fonction en cours, nombre de locales
 v gINIT, 0 t                              # dans l'initialisation d'une globale ?
 v gCASES, 0 t                             # total des cases de tableaux
@@ -456,51 +468,84 @@ f GLOBALE t                                         # rend l'adresse
   r z GA, X t
 e
 
+f RECU, X t  r b n gRECOPIE, q z ZF, X, gFN t  e    # X désigne-t-il un tableau reçu en paramètre ?
+
 f TABLEAU t                                         # rend le numéro de son nom
   v X, c VEUT, NOM t
-  i b n z TA, X, x z ZF, X, gFN t
+  i n o z TA, X, c RECU, X t
     c ERJ, s gI, 1 t  p "tableau non déclaré\n" t  q 1 t
   e
   r X t
 e
 
-# Tableau et indice : laisse l'indice vérifié dans eax, rend le numéro du nom
-f CASE t
+# Registre de la locale X, ou 0
+f REGISTRE, X t  i q z RF, X, gFN t  r z RG, X t  e  e
+
+# Le jeton P est-il un nombre, une constante ou une locale connue ?
+f DIRECTEN, P t
+  v V, z TV, P t
+  r o q z TK, P, NOMBRE, b q z TK, P, NOM, o z KD, V, q z LF, V, gFN t
+e
+f DIRECT t   r c DIRECTEN, gI t  e
+
+# Peut-on charger ce qui suit dans ecx sans toucher à eax ?
+f SIMPLE t
+  i c DIRECT t  r 1 t  e
+  i x z TK, a gI, 1, NOM t  r 0 t  e
+  r o q c VU, LG, b q c VU, LZ, c DIRECTEN, a gI, 2 t
+e
+
+# Tableau et indice : vérifie l'indice et met son registre dans gRI. C'est eax (0), ecx si R = 1
+# (l'indice doit être direct), ou celui de la locale. Rend le numéro du nom.
+f CASE, R t
   v T, gI t
   v X, c TABLEAU t
-  v B, q z ZF, X, gFN t                             # tableau reçu en paramètre ?
-  c EXPR t
-  i B t  c OO, 59, 133 t  c OM, s z ZD, X, 8 t      # cmp eax, [taille]
-  y      c OPM, 61, z TS, X t                       # cmp eax, taille
+  v B, c RECU, X t
+  v N, 0 t
+  i b c DIRECT, n c FIXE t  v N, c REGISTRE, z TV, gI t  e
+  i N t  c AVANCE t
+  o R t  c CHARGE, 1 t  v N, 1 t
+  y      c EXPR t
   e
-  v F, c SAUT, JB t
-  c OO, 137, 199 t                                  # mov edi, eax
-  i B t  c OO, 139, 181 t  c OM, s z ZD, X, 8 t     # mov esi, [taille]
-  y      c OPM, 190, z TS, X t                      # mov esi, taille
+  i B t
+    i l 7, N t  c O, 68 t  e
+    c OO, 59, a 133, m 8, h N, 8 t  c OM, s z ZD, X, 8 t      # cmp indice, [taille]
+  o N t
+    i l 7, N t  c O, 65 t  e
+    c OO, 129, a 248, h N, 8 t  c OM, z TS, X t     # cmp indice, taille
+  y
+    c OPM, 61, z TS, X t                            # cmp eax, taille
   e
-  c OPM, 186, z TN, X t                             # mov edx, nom
-  c OPM, 185, z TL, T t                             # mov ecx, ligne
-  c SUPPORT, JMP, RINDICE t
-  c ICI, F t
+  v z IP, gNI, c SAUT, JAE t
+  v z IR, gNI, N t  v z IX, gNI, X t  v z IL, gNI, z TL, T t  v z IQ, gNI, B t
+  v gNI, a gNI, 1 t
+  v gRI, N t
   r X t
 e
 
-f LIRECASE, X t                                     # eax = case eax du tableau X
-  i q z ZF, X, gFN t
-    c OO, 139, 141 t  c OM, z ZD, X t               # mov ecx, [adresse]
-    c OOO, 139, 4, 129 t                            # mov eax, [rcx + rax*4]
-  y
-    c OOO, 139, 4, 133 t  c OM, z TA, X t           # mov eax, [rax*4 + adresse]
+f INDICES t                                         # le code des indices faux, à l'écart
+  w gNI t
+    v gNI, s gNI, 1 t
+    v X, z IX, gNI t  v N, z IR, gNI t
+    c ICI, z IP, gNI t
+    i l 7, N t  c O, 68 t  e
+    c OO, 137, a 199, m 8, h N, 8 t                 # mov edi, indice
+    i z IQ, gNI t  c OO, 139, 181 t  c OM, s z ZD, X, 8 t     # mov esi, [taille]
+    y              c OPM, 190, z TS, X t            # mov esi, taille
+    e
+    c OPM, 186, z TN, X t                           # mov edx, nom
+    c OPM, 185, z IL, gNI t                         # mov ecx, ligne
+    c SUPPORT, JMP, RINDICE t
   e
 e
 
-f ECRIRECASE, X t                                   # case ecx (edx si le tableau est reçu) de X = eax
-  i q z ZF, X, gFN t
-    c OO, 139, 141 t  c OM, z ZD, X t               # mov ecx, [adresse]
-    c OOO, 137, 4, 145 t                            # mov [rcx + rdx*4], eax
-  y
-    c OOO, 137, 4, 141 t  c OM, z TA, X t           # mov [rcx*4 + adresse], eax
-  e
+# Lit (OP = 139) ou écrit (137) dans eax (R = 0) ou ecx (R = 1) la case du tableau X d'indice N
+f ACCES, OP, X, N, R t
+  v B, c RECU, X t
+  i B t  c OO, 139, 149 t  c OM, z ZD, X t  e       # mov edx, [adresse]
+  i l 7, N t  c O, 66 t  e
+  c OOO, OP, a 4, m 8, R, a s 133, m 3, B, m 8, h N, 8 t      # [rdx + indice*4] ou [indice*4 + adresse]
+  i n B t  c OM, z TA, X t  e
 e
 
 # Empile l'adresse et la taille d'un tableau passé en argument
@@ -510,19 +555,12 @@ f PASSER t
   e
   c AVANCE t
   v X, c TABLEAU t
-  i q z ZF, X, gFN t
+  i c RECU, X t
     c OO, 255, 181 t  c OM, z ZD, X t               # push [adresse] ; push [taille]
     c OO, 255, 181 t  c OM, s z ZD, X, 8 t
   y
     c OPM, 104, z TA, X t  c OPM, 104, z TS, X t
   e
-e
-
-# Le jeton courant est-il un nombre, une constante ou une locale connue ?
-f DIRECT t
-  v K, c VU t
-  v V, z TV, gI t
-  r o q K, NOMBRE, b q K, NOM, o z KD, V, q z LF, V, gFN t
 e
 
 # Valeur du nombre ou de la constante en gI
@@ -531,9 +569,6 @@ f VALEUR t
   r z KV, z TV, gI t
 e
 f FIXE t     r o q c VU, NOMBRE, b q c VU, NOM, z KD, z TV, gI t  e
-
-# Registre de la locale X, ou 0
-f REGISTRE, X t  i q z RF, X, gFN t  r z RG, X t  e  e
 
 # Charge le jeton courant dans eax (R = 0) ou ecx (R = 1) et rend 1 s'il est direct. Sinon rend 0.
 f CHARGE, R t
@@ -550,6 +585,19 @@ f CHARGE, R t
   e
   c AVANCE t
   r 1 t
+e
+
+# Charge ce qui suit, qui est SIMPLE, dans eax ou ecx
+f CHARGERSIMPLE, R t
+  i c CHARGE, R t  r 0 t  e
+  c AVANCE t
+  i q z TK, s gI, 1, LG t
+    v A, c GLOBALE t
+    c OOO, 139, a 4, m 8, R, 37 t  c OM, A t        # mov eax ou ecx, [A]
+  y
+    v X, c CASE, R t
+    c ACCES, 139, X, gRI, R t
+  e
 e
 
 # eax = eax OP jeton courant, qui est direct
@@ -589,6 +637,16 @@ f OPERANDES t
   y      c EXPR t
   e
   v D, c DIRECT t
+  i b n D, c SIMPLE t                               # à droite une case ou une globale : tout droit dans ecx
+    i G t
+      v F, gI t
+      v gI, T t
+      v G, c CHARGE, 0 t
+      v gI, F t
+    e
+    c CHARGERSIMPLE, 1 t
+    r 0 t
+  e
   i b G, n D t                                      # à gauche une valeur directe : on la charge après
     c EXPR t
     c COPIEECX t
@@ -611,6 +669,21 @@ f CALCUL, OP t                                      # eax = gauche OP droite
   e
 e
 
+# 2^(32 + S) / N + 1, sur 32 bits ; 2^S < N < 2^(S + 1)
+f INVERSE, N, S t
+  v R, 1 t
+  w S t  v R, m R, 2 t  v S, s S, 1 t  e
+  v Q, 0 t  v K, 0 t
+  w l K, 32 t
+    v Q, m Q, 2 t
+    i l R, s N, R t  v R, m R, 2 t
+    y                v R, s R, s N, R t  v Q, a Q, 1 t
+    e
+    v K, a K, 1 t
+  e
+  r a Q, 1 t
+e
+
 f DIVISION, RESTE t
   v D, c OPERANDES t
   v N, 0 t
@@ -623,6 +696,18 @@ f DIVISION, RESTE t
     c OO, 1, 208 t
     i RESTE t  c OPM, 37, s N, 1 t  c OO, 41, 208 t       # and eax, N-1 ; sub eax, edx
     y          c OOO, 193, 248, K t                       # sar eax, K
+    e
+  o l 2, N t                                        # eax * M / 2^(32 + S), avec M arrondi au-dessus
+    i l N, P t  v K, s K, 1 t  e
+    c AVANCE t
+    c OOO, 72, 99, 200 t                            # movsxd rcx, eax
+    c OPM, 186, c INVERSE, N, K t                   # mov edx, M
+    c OO, 72, 15 t  c OO, 175, 202 t                # imul rcx, rdx
+    c OO, 72, 193 t  c OO, 249, a 32, K t           # sar rcx, 32 + S
+    c OO, 137, 194 t  c OOO, 193, 250, 31 t         # mov edx, eax ; sar edx, 31
+    c OO, 41, 209 t                                 # sub ecx, edx : +1 si eax est négatif
+    i RESTE t  c OO, 105, 201 t  c OM, N t  c OO, 41, 200 t   # imul ecx, ecx, N ; sub eax, ecx
+    y          c OO, 137, 200 t                     # mov eax, ecx
     e
   y
     i D t      v D, c CHARGE, 1 t  e
@@ -643,6 +728,16 @@ f ARGUMENTS t                                       # empile les arguments, rend
       c PASSER t
     o n c DEBUTE, c VU t
       c ERJ, gI t  p "argument manquant\n" t  q 1 t
+    o c DIRECT t
+      v V, z TV, gI t  v R, 0 t
+      i n c FIXE t  v R, c REGISTRE, V t  e
+      i c FIXE t  c OPM, 104, c VALEUR t            # push nombre, registre ou locale
+      o R t
+        i l 7, R t  c O, 65 t  e
+        c O, a 80, h R, 8 t
+      y           c OO, 255, 181 t  c OM, z LD, V t
+      e
+      c AVANCE t
     y
       c EXPR t
       c O, 80 t                                     # push rax
@@ -651,7 +746,119 @@ f ARGUMENTS t                                       # empile les arguments, rend
   e
   r X t
 e
-f APPELER t  c APPEL, CALL, c ARGUMENTS t  e        # c'est l'appelé qui dépile les arguments
+
+# P est-il au début de `i ... t r ... t e` ? Rend le jeton qui suit, ou 0.
+f APRESSORTIE, P t
+  i x z TK, P, LI t  r 0 t  e
+  w b z TK, P, x z TK, P, LT t  v P, a P, 1 t  e
+  i x z TK, a P, 1, LR t  r 0 t  e
+  v P, a P, 1 t
+  w b z TK, P, x z TK, P, LT t  v P, a P, 1 t  e
+  i x z TK, a P, 1, LE t  r 0 t  e
+  r a P, 2 t
+e
+
+# Le corps, à partir du jeton P, n'est-il que des `i ... t r ... t e` puis `r ... t e` ? Si oui, on
+# pourra recopier la fonction X, dont le premier paramètre est le jeton D.
+f RECOPIABLE, X, D, P t
+  v Q, P t  v S, P t
+  w S t  v Q, S t  v S, c APRESSORTIE, Q t  e
+  i x z TK, Q, LR t  r 0 t  e
+  w b z TK, Q, x z TK, Q, LT t  v Q, a Q, 1 t  e
+  i o x z TK, a Q, 1, LE, l 60, s Q, P t  r 0 t  e
+  v z FE, X, D t  v z FT, X, s Q, P t  v z FI, X, P t
+e
+
+f CORPS t                                           # le corps d'une fonction recopiée : résultat dans eax
+  v K, c VU t
+  c AVANCE t
+  i q K, LI t
+    v F, gNF t
+    c COND, 0 t
+    c VEUT, LT t
+    c AVANCE t                                      # r
+    c EXPR t
+    v D, c SAUT, JMP t
+    c VERS, F, gNC t
+    c VEUT, LT t
+    c AVANCE t                                      # e
+    c CORPS t
+    c ICI, D t
+  y
+    c EXPR t
+  e
+e
+
+# Échange ce que désigne le nom X avec ce qui est rangé en PI[P...]
+f ECHANGER, X, P t
+  v A, z KD, X t  v z KD, X, z PI, P t  v z PI, P, A t
+  v A, z KV, X t  v z KV, X, z PI, a P, 1 t  v z PI, a P, 1, A t
+  v A, z LF, X t  v z LF, X, z PI, a P, 2 t  v z PI, a P, 2, A t
+  v A, z LD, X t  v z LD, X, z PI, a P, 3 t  v z PI, a P, 3, A t
+  v A, z RF, X t  v z RF, X, z PI, a P, 4 t  v z PI, a P, 4, A t
+  v A, z RG, X t  v z RG, X, z PI, a P, 5 t  v z PI, a P, 5, A t
+e
+
+f RESERVER t                                        # une case de pile de plus : rend son décalage
+  v gNL, a gNL, 1 t
+  i l gNM, gNL t  v gNM, gNL t  e
+  r m u 8, a gNR, gNL t
+e
+
+# Recopie la fonction X. Un paramètre désigne directement son argument si c'est un nombre ou une
+# locale ; sinon, une case de la pile.
+f RECOPIER, X t
+  v gRESTE, s gRESTE, z FT, X t
+  v N, s z FA, X, 1 t  v P, gPI t  v K, 0 t  v L, gNL t
+  w l K, N t
+    i n c DEBUTE, c VU t
+      c ERJ, gI t  p "argument manquant\n" t  q 1 t
+    e
+    v A, 0 t  v V, 0 t  v D, 0 t  v R, 0 t
+    i c FIXE t
+      v A, 1 t  v V, c VALEUR t
+      c AVANCE t
+    o c DIRECT t
+      v V, z TV, gI t
+      v R, c REGISTRE, V t  v D, z LD, V t
+      c AVANCE t
+    y
+      c EXPR t
+      v D, c RESERVER t
+      c OO, 137, 133 t  c OM, D t                   # mov [rbp + D], eax
+    e
+    v z PI, gPI, A t  v z PI, a gPI, 1, V t
+    v z PI, a gPI, 2, gFN t  v z PI, a gPI, 3, D t
+    v z PI, a gPI, 4, 0 t  v z PI, a gPI, 5, R t
+    i R t  v z PI, a gPI, 4, gFN t  e
+    v gPI, a gPI, 6 t
+    v K, a K, 1 t
+  e
+  v K, 0 t
+  w l K, N t  c ECHANGER, z TV, a z FE, X, K, a P, m 6, K t  v K, a K, 1 t  e
+  v S, gI t
+  v gI, z FI, X t
+  v z FV, X, a z FV, X, 1 t
+  v gRECOPIE, a gRECOPIE, 1 t
+  c CORPS t
+  v gRECOPIE, s gRECOPIE, 1 t
+  v z FV, X, s z FV, X, 1 t
+  v gI, S t
+  v gNL, L t
+  v K, 0 t
+  w l K, N t  c ECHANGER, z TV, a z FE, X, K, a P, m 6, K t  v K, a K, 1 t  e
+  v gPI, P t
+e
+
+f APPELER t
+  v X, z TV, gI t
+  i b q c VU, NOM, b z FI, X, b l z FV, X, NIVEAUX, l z FT, X, gRESTE t
+    c AVANCE t
+    c RECOPIER, X t
+  y
+    c APPEL, CALL, c ARGUMENTS t                    # c'est l'appelé qui dépile les arguments
+  e
+e
 
 # Compile une expression : résultat dans eax
 f EXPR t
@@ -672,7 +879,8 @@ f EXPR t
   o q K, LK t
     c SUPPORT, CALL, RLIRE t
   o q K, LZ t
-    c LIRECASE, c CASE t
+    v A, c CASE, 0 t
+    c ACCES, 139, A, gRI, 0 t
   o q K, LJ t
     c EXPR t
     c SUPPORT, CALL, RHASARD t
@@ -772,12 +980,13 @@ e
 f AFFECTE t
   i q c VU, LZ t
     c AVANCE t
-    v X, c CASE t
-    v R, a 1, q z ZF, X, gFN t                      # l'indice attend dans ecx ou edx
-    i c DIRECT t  c OO, 137, a 192, R t  v R, c CHARGE, 0 t
-    y             c O, 80 t  c EXPR t  c O, a 88, R t
+    v X, c CASE, 0 t
+    v N, gRI t
+    i N t         c EXPR t
+    o c SIMPLE t  c COPIEECX t  c CHARGERSIMPLE, 0 t  v N, 1 t
+    y             c O, 80 t  c EXPR t  c O, 89 t  v N, 1 t    # push rax ; ... ; pop rcx
     e
-    c ECRIRECASE, X t
+    c ACCES, 137, X, N, 0 t
   o q c VU, LG t
     c AVANCE t
     v A, c GLOBALE t
@@ -791,8 +1000,9 @@ f AFFECTE t
       v z LF, X, gFN t
       v z LD, X, 0 t
       i n c REGISTRE, X t
-        v gNL, a gNL, 1 t
-        v z LD, X, m u 8, a gNR, gNL t
+        v gNL, gNM t                                # une case jamais prêtée : une boucle peut y revenir
+        v z LD, X, c RESERVER t
+        v gNV, a gNV, 1 t
       e
     e
     v N, c REGISTRE, X t
@@ -817,6 +1027,26 @@ f AFFICHE t
     c EXPR t
     c SUPPORT, CALL, RECRIRE t
   e
+e
+
+# `i l A, B t v X, a X, 1 t e` (ou q, x, et s) : ajoute 0 ou 1 à X, sans saut que le processeur
+# devrait deviner. Rend 0 si ce n'est pas cette forme ou si X n'est pas dans un registre.
+f COMPTEUR t
+  v K, c VU t  v P, gI t
+  i n o q K, LL, o q K, LQ, q K, LX t  r 0 t  e
+  w b z TK, P, x z TK, P, LT t  v P, a P, 1 t  e
+  v X, z TV, a P, 2 t  v S, z TK, a P, 3 t
+  i o x z TK, a P, 1, LV, o x z TK, a P, 2, NOM, n o q S, LA, q S, LS t  r 0 t  e
+  i o x z TK, a P, 4, NOM, o x z TV, a P, 4, X, o x z TK, a P, 5, NOMBRE, x z TV, a P, 5, 1 t  r 0 t  e
+  i o x z TK, a P, 6, LT, o x z TK, a P, 7, LE, x z LF, X, gFN t  r 0 t  e
+  v N, c REGISTRE, X t
+  i n N t  r 0 t  e
+  c EXPR t
+  c VEUT, LT t
+  i l 7, N t  c O, 65 t  e
+  c OO, a 1, m 40, q S, LS, a 192, h N, 8 t         # add ou sub registre, eax
+  v gI, a P, 8 t
+  r 1 t
 e
 
 # Ce qui suit i, ou o
@@ -844,6 +1074,7 @@ f TANTQUE t
   v C, gI t
   c COND, 0 t
   c VEUT, LT t
+  w h a gNC, ENTETES, 32 t  c O, 144 t  e          # nop : une boucle alignée est lue plus vite
   v D, gNC t
   c BLOC, 0, 1 t
   v S, gI t
@@ -878,6 +1109,14 @@ e
 f TERMINAL t
   v X, c ARGUMENTS t
   v N, z FM, X t
+  i b gREPRISE, q X, gMOI t                         # vers elle-même : le cadre reste en place
+    v K, 0 t
+    w l K, N t  c OO, 143, 133 t  c OM, a 16, m 8, K t  v K, a K, 1 t  e       # pop [rbp + 16 + 8K]
+    c RESTAURER t
+    c OOO, 72, 137, 236 t                           # mov rsp, rbp
+    c RETOUR, gREPRISE t
+    r 0 t
+  e
   v D, a 16, m 8, s gMOTS, N t
   c RESTAURER t
   c OO, 72, 139 t  c OO, 77, 8 t                    # mov rcx, [rbp + 8] : adresse de retour
@@ -903,7 +1142,8 @@ f BLOC, SINON, BOUCLE t
     e
     c AVANCE t
     i o q K, LE, b SINON, o q K, LY, q K, LO t  r K t
-    o q K, LI t  c SI, BOUCLE t
+    o q K, LI t
+      i n c COMPTEUR t  c SI, BOUCLE t  e
     o q K, LW t  c TANTQUE t
     y
       i q K, LV t    c AFFECTE t
@@ -981,17 +1221,53 @@ f REPARTIR t
   e
 e
 
+f SEREPREND, X, P t                                 # la fonction X a-t-elle un `r c X` ?
+  w b z TK, P, x z TK, P, LF t
+    i b q z TK, P, LR, b q z TK, a P, 1, LC, b q z TK, a P, 2, NOM, q z TV, a P, 2, X t  r 1 t  e
+    v P, a P, 1 t
+  e
+e
+
 f FONCTION t                                        # le corps, puis le prologue, qui y saute
   v X, z TV, a gI, 1 t
-  c ENTETE t
+  v T, a gI, 2 t
+  v M, c ENTETE t
+  v C, gI t
+  v gNL, 0 t  v gNR, 0 t  v gNM, 0 t  v gNV, 0 t  v gRESTE, 0 t
+  v gMOI, X t  v gREPRISE, 0 t
+  v E, 0 t
+  i o c APRESSORTIE, gI, c SEREPREND, X, gI t                             # sorties immédiates : avant de sauver les registres
+    v z FD, X, gNC t
+    c O, 85 t  c OOO, 72, 137, 229 t                # push rbp ; mov rbp, rsp
+    v gREPRISE, gNC t
+    w c APRESSORTIE, gI t
+      c AVANCE t
+      v F, gNF t
+      c COND, 0 t
+      c VEUT, LT t
+      c AVANCE t
+      i q c VU, LC t  c AVANCE t  c TERMINAL t
+      y               c EXPR t  c SORTIE t
+      e
+      c VEUT, LT t
+      c AVANCE t
+      c VERS, F, gNC t
+    e
+    v E, c SAUT, JMP t
+  e
   c REPARTIR t
-  v gNL, 0 t
+  v gRESTE, BUDGET t
+  i q M, s s C, T, 1 t  c RECOPIABLE, X, T, C t  e  # sauf s'il y a un tableau en paramètre
   v D, gNC t
   c BLOC, 0, 0 t
   c OO, 49, 192 t                                   # xor eax, eax
   c SORTIE t
-  v z FD, X, gNC t
-  c O, 85 t  c OOO, 72, 137, 229 t                  # push rbp ; mov rbp, rsp
+  c INDICES t
+  i E t  c ICI, E t
+  y
+    v z FD, X, gNC t
+    c O, 85 t  c OOO, 72, 137, 229 t
+  e
   v K, 0 t
   w l K, gNR t
     i K t  c OO, 65, a 83, K t                      # push r12 à r15
@@ -1000,7 +1276,9 @@ f FONCTION t                                        # le corps, puis le prologue
     v K, a K, 1 t
   e
   c OO, 49, 192 t
-  w gNL t  c O, 80 t  v gNL, s gNL, 1 t  e          # locales à 0
+  i gNV t  w gNM t  c O, 80 t  v gNM, s gNM, 1 t  e  # locales à 0
+  o gNM t  c OOO, 72, 129, 236 t  c OM, m 8, gNM t  # sub rsp, ...
+  e
   v K, 0 t
   w l K, gNR t
     v X, z RN, K t
@@ -1040,6 +1318,7 @@ f PASSEDEUX t                                       # rend la position du point 
       c EXPR t
       c OOO, 137, 4, 37 t  c OM, z GA, X t
       v F, c SAUT, JMP t
+      c INDICES t
       c VEUT, LT t
       v z GO, X, 1 t
       v gINIT, 0 t

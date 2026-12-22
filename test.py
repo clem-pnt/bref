@@ -207,6 +207,31 @@ OK += [     # deux indices faux : le premier dans l'ordre d'évaluation arrête 
     ("zT,3t" + MAIN("vM,ktvI,ktilM,ItvM,zT,ItepMt"), [], 1, "1 7", "ligne 1 : indice 7 hors limites pour T (taille 3)"),
     (MAIN("vX,ktvN,0tvI,0twlI,4tilI,XtvX,aX,1tyvX,sX,2tevN,aN,XtvI,aI,1tepXtpNt"), [-8, -20], 0, "0"),
     ("zT,3tfF,A,B,C,D,E,GtvQ,GtvG,Qtram10am10am10am10am10,A,B,C,D,E,Gte" + MAIN("vzT,0,1tvzT,1,2tvzT,2,3tvI,ktpcF,1,2,3,4,5aamzT,IzTaI,1mzTaI,1zTaI,2mzT,IzTaI,2t"), [123461], 0, "0"),
+    # brefc : divisions par une constante, signes et bords
+    (MAIN("vX,ktpdX,3tphX,3tpdX,7tphX,7tpdX,641tphX,1000003tpdX,2147483647tphX,2147483647tpdX,1500000000tphX,1073741825tpdX,10tphX,6t"),
+     [-715827882, -2, -306783378, -2, -3350208, -477207, -1, -1, -1, -1073741823, -214748364, -2], 0, "-2147483648"),
+    (MAIN("vX,ktpdX,3tphX,7tphX,2147483647tpdX,1073741825tpdX,1000000007t"), [715827882, 1, 0, 1, 2], 0, "2147483647"),
+    # brefc : fonctions recopiées, noms qui se croisent, arguments calculés, tableau du même nom
+    ("fG,X,Ytram10,X,YtefF,Y,XtracG,X,YcG,aX,1mY,2te" + MAIN("vX,ktvY,ktpcF,X,YtpcG,Y,XtpcG,cG,Y,2cG,3,XtpXtpYt"), [131, 57, 557, 7, 5], 0, "7 5"),
+    ("zT,3tzU,2tfL,ItrzT,ItefF,zT,ItracL,IzT,Ite" + MAIN("vzT,1,7tvzU,1,5tpcF,zU,1tpcF,zU,2t"), [12], 1, "", "indice 2 hors limites pour T (taille 2)"),
+    ("zT,3tfL,ItrzT,Ite\nvgA,cL,5tfMAINtpgAte", [], 1, "", "ligne 1 : indice 5 hors limites pour T (taille 3)"),
+    ("fMIN,A,BtilA,BtrAterBtefMAX,A,BtilA,BtrBterAte" + MAIN("vA,ktvB,ktpcMIN,cMAX,A,BcMIN,sA,1,9tpcMAX,sB,AcMAX,3,cMIN,B,AtpcMIN,9,cMIN,8,cMIN,7,cMIN,A,6t"), [3, 4, 4], 0, "4 6"),
+    ("fF,NtrbN,aN,cF,sN,1tefG,NtracF,NcF,aN,1te" + MAIN("pcG,4t"), [2], 0),
+    (MAIN("vX,ktpdX,2147483626tphX,2147483626t"), [0, 2147483625], 0, "2147483625"),
+    ("zT,3tfMAINtpgAtevgA,zT,5t", [], 1, "", "ligne 1 : indice 5 hors limites pour T (taille 3)"),
+    # brefc : sortie immédiate avant la sauvegarde des registres, compteurs
+    ("fF,N,AtilN,1trmA,2teiqN,50tracF,3,A,AtevS,0tvI,0twlI,NtvS,aS,ItvI,aI,1teracF,sN,1,A,Ste" + MAIN("vX,3tpcF,51,XtpXt"), [1288, 3], 0),
+    (MAIN("vA,0tvB,0tvC,9tvD,1tvE,2tvF,3tvG,4tvI,0twlI,9tiqhI,3,0tvA,aA,1teixI,4tvB,sB,1teilI,5tvG,aG,1tevC,aC,GtvD,aD,CtvE,aE,DtvF,aF,EtvI,aI,1tepAtpBtpCtpFt"), [3, -8, 80, 4762], 0),
+    # brefc : récursion recopiée dans elle-même, cases de pile et locales mêlées, appel terminal sur place
+    ("fF,N,AtilN,1trAtevX,cF,sN,1mA,2tvY,acF,sN,2aA,X,XtrsY,mX,3te" + MAIN("pcF,6,1t"), [-107409], 0),
+    ("fF,A,B,NtvX,aA,1tinNtrsmX,10,BtercF,B,X,sN,1te" + MAIN("pcF,5,7,1000001t"), [4500074], 0),
+    ("zU,3tfF,N,zT,AtinNtraA,zT,1tevzT,1,aA,zT,1trcF,sN,1zT,hzT,1,1000te" + MAIN("vzU,1,3tpcF,2000,zU,1t"), [999504], 0),
+    ("fF,N,Atrb0lN,cF,N,AtefG,AtracF,A,1,Ate" + MAIN("pcG,4t"), [4], 0),
+    ("fA,M,NtinMtraN,1teinNtrcA,sM,1,1tercA,sM,1cA,M,sN,1te" + MAIN("pcA,2,9t"), [21], 0),
+    # brefc : une variable ne reprend pas une case prêtée à une recopie plus haut dans la boucle
+    ("fG,N,AtilN,1trAteraNcG,sN,1aA,Ate" + MAIN("vA,1tvB,1tvC,1tvS,0tvI,0twlI,3tvS,aS,cG,aI,2aI,1tvA,mA,mA,AtvB,mB,mB,BtvC,mC,mC,CtilI,1tvX,77tepXtvI,aI,1tepStpaA,aB,Ct"), [77, 77, 77, 87, 3], 0),
+    # brefc : l'appel terminal sur place rend bien ses registres à l'appelant
+    ("fF,N,AtvI,0twlI,3tvA,aA,ItvI,aI,1teiNtrcF,sN,1,AterAte" + MAIN("vI,0tvS,0twlI,4tvS,aS,cF,3,ItvI,aI,1tepStpIt"), [54, 4], 0),
     # calcul posé dans sa destination, que la suite relit
     ("zT,3t" + MAIN("vzT,1,6tvzT,2,5tvX,ktvI,ktvX,amzT,I,zT,2,mX,zT,1tpXt"), [48], 0, "3 1"),
     ("zT,3t" + MAIN("vzT,1,6tvX,ktvX,smzT,X,3,mX,XtpXt"), [17], 0, "1"),
