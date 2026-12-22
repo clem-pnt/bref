@@ -4,10 +4,13 @@
     python3 bench/bench.py               mesure complète, une dizaine de minutes
     python3 bench/bench.py --rapide      une seule série, pour essayer
     python3 bench/bench.py --quand-meme  mesure même si la machine est occupée
+    python3 bench/bench.py --brefc       remesure seulement brefc, avec le C pour référence (une minute)
 
 Tous les programmes tournent sur un seul cœur, série après série, dans un ordre tiré au
 hasard à chaque série. On garde la médiane, et ± donne la moitié de l'écart entre le premier
 et le troisième quartile. Le temps compte le lancement. Les sorties sont comparées.
+Avec --brefc, les autres chiffres restent ceux de la dernière mesure complète, et le temps de brefc
+est son rapport au C, pris série par série, appliqué au temps du C de cette mesure.
 Il faut gcc ; Rust et Node sont mesurés s'ils sont installés.
 """
 import json, os, platform, random, shutil, statistics, subprocess, sys, tempfile, time
@@ -85,9 +88,9 @@ def version(cmd):
 
 def main():
     options = set(sys.argv[1:])
-    if options - {'--rapide', '--quand-meme'} or platform.system() != 'Linux':
+    if options - {'--rapide', '--quand-meme', '--brefc'} or platform.system() != 'Linux':
         sys.exit(__doc__)
-    rapide = '--rapide' in options
+    rapide, seul = '--rapide' in options, '--brefc' in options
 
     avant = activite()
     time.sleep(3)
@@ -116,6 +119,9 @@ def main():
         compiler['Bref --elf'] = lambda n, s: build + ['--elf', source(n, 'brf')]
         compiler['brefc'] = lambda n, s: [brefc]
 
+        if seul:
+            compiler = {v: compiler[v] for v in ('C', 'brefc')}
+
         def compilation(v, n):
             s = exe(n, v)
             os.makedirs(os.path.dirname(s), exist_ok=True)
@@ -127,9 +133,10 @@ def main():
             return t
 
         lancer = {v: (lambda n, v=v: [exe(n, v)]) for v in compiler}
-        if shutil.which('node'):
+        if shutil.which('node') and not seul:
             lancer['Node'] = lambda n: ['node', source(n, 'js')]
-        lancer['Python'] = lambda n: [sys.executable, source(n, 'py')]
+        if not seul:
+            lancer['Python'] = lambda n: [sys.executable, source(n, 'py')]
 
         paires = [(v, n) for v in compiler for n in PROGRAMMES]
         for v, n in paires:
@@ -162,6 +169,16 @@ def main():
                 sys.exit(f'{n} : les langages ne donnent pas le même résultat')
 
     execution = {v: {n: resume(temps[v, n]) for n in PROGRAMMES} for v in lancer}
+    if seul:                                                # le reste vient de la dernière mesure complète
+        with open(os.path.join(ICI, 'resultats.json'), encoding='utf-8') as f:
+            ancien = json.load(f)
+        execution = {**ancien['execution'], 'brefc': {
+            n: resume([b / c * ancien['execution']['C'][n]['ms'] for b, c in zip(temps['brefc', n], temps['C', n])])
+            for n in PROGRAMMES}}
+        lancer = execution
+        compil = {**ancien['compilation'], 'brefc': compil['brefc']}
+        tailles = {**ancien['octets'], 'brefc': tailles['brefc']}
+        compiler = compil
     rapport, reglage, neufs = ({v: statistics.geometric_mean(execution[v][n]['ms'] / execution['C'][n]['ms'] for n in liste)
                                 for v in lancer} for liste in (PROGRAMMES, REGLAGE, NEUFS))
     with open('/proc/cpuinfo') as f:
@@ -170,6 +187,8 @@ def main():
     versions += [version(['rustc', '--version'])] if 'Rust' in lancer else []
     versions += ['Node ' + version(['node', '--version'])] if 'Node' in lancer else []
 
+    if seul:
+        cpu, versions = ancien['cpu'], ancien['versions']
     print(f"{cpu}, cœur {coeur}\n{', '.join(versions)}")
     print(f'occupation avant : {repos:.0f} %, des autres cœurs pendant : {autour:.0f} %')
     tableau('Exécution (ms)', list(lancer), [(n, [execution[v][n] for v in lancer]) for n in PROGRAMMES])
@@ -177,6 +196,8 @@ def main():
         print(f'| **fois le C, {nom}** | ' + ' | '.join(f'{valeurs[v]:.2f}'.replace('.', ',') for v in lancer) + ' |')
     tableau('Compilation', list(compiler), [('temps (ms)', [compil[v] for v in compiler])])
     print('| exécutable (octets) | ' + ' | '.join(str(tailles[v]) for v in compiler) + ' |')
+    if seul:
+        repos, autour = ancien['occupation_avant'], ancien['occupation_autour']
     if not rapide:
         with open(os.path.join(ICI, 'resultats.json'), 'w', encoding='utf-8') as f:
             json.dump(dict(date=time.strftime('%Y-%m-%d'), cpu=cpu, versions=versions,

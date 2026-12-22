@@ -5,6 +5,7 @@
     python3 bench/cent.py --verifier    compare seulement les résultats (une dizaine de secondes)
     python3 bench/cent.py --rapide      une seule série, pour essayer
     python3 bench/cent.py --quand-meme  mesure même si la machine est occupée
+    python3 bench/cent.py --brefc       remesure seulement brefc, avec le C pour référence (deux minutes)
 
 Bref n'a pas d'objets : dans « objets » et « structures », le C utilise des struct et Bref un
 tableau par champ. Même méthode de mesure que bench.py.
@@ -44,7 +45,7 @@ def verifier(nom, exe):
 
 def main():
     options = set(sys.argv[1:])
-    if options - {'--verifier', '--rapide', '--quand-meme'}:
+    if options - {'--verifier', '--rapide', '--quand-meme', '--brefc'}:
         sys.exit(__doc__)
     noms = sorted(os.path.join(f, p[:-4]) for f in os.listdir(DOSSIER)
                   for p in os.listdir(os.path.join(DOSSIER, f)) if p.endswith('.brf'))
@@ -67,7 +68,8 @@ def main():
             sys.exit(f"La machine est occupée à {repos:.0f} % : ferme ce qui tourne, ou ajoute --quand-meme.")
         coeur = min(os.sched_getaffinity(0), key=lambda n: (sum(apres[j][0] - avant[j][0] for j in jumeaux(n)), -n))
         os.sched_setaffinity(0, {coeur})
-        temps = {(n, v): [] for n in noms for v in VERSIONS}
+        seul = '--brefc' in options
+        temps = {(n, v): [] for n in noms for v in (('C', 'brefc') if seul else VERSIONS)}
         series = 1 if '--rapide' in options else SERIES
         for serie in range(series):
             print(f'\rsérie {serie + 1}/{series}', end='', file=sys.stderr, flush=True)
@@ -79,7 +81,13 @@ def main():
                 temps[p].append((time.perf_counter() - debut) * 1000)
         print('\r' + ' ' * 20 + '\r', end='', file=sys.stderr)
 
-    mesures = {n: {v: resume(temps[n, v]) for v in VERSIONS} for n in noms}
+    if seul:                                                # le reste vient de la dernière mesure complète
+        with open(os.path.join(ICI, 'cent.json'), encoding='utf-8') as f:
+            mesures = json.load(f)['mesures']
+        for n in noms:
+            mesures[n]['brefc'] = resume([b / c * mesures[n]['C']['ms'] for b, c in zip(temps[n, 'brefc'], temps[n, 'C'])])
+    else:
+        mesures = {n: {v: resume(temps[n, v]) for v in VERSIONS} for n in noms}
     fois = {n: {v: mesures[n][v]['ms'] / mesures[n]['C']['ms'] for v in VERSIONS} for n in noms}
     moyenne = lambda liste, v: statistics.geometric_mean(fois[n][v] for n in liste)
     familles = {}

@@ -99,7 +99,7 @@ programme et `k` déclare une constante. Tout est dans [SPEC.md](SPEC.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/vitesse-sombre.svg">
-  <img src="docs/vitesse-clair.svg" alt="Temps par rapport au C, en moyenne sur neuf programmes : Bref, C et Rust à égalité, Bref sans gcc 1,3 fois, Bref compilé par brefc 2,2 fois, JavaScript 2,8 fois." width="880">
+  <img src="docs/vitesse-clair.svg" alt="Temps par rapport au C, en moyenne sur neuf programmes : Bref, C et Rust à égalité, Bref sans gcc 1,3 fois, Bref compilé par brefc 1,8 fois, JavaScript 2,8 fois." width="880">
 </picture>
 
 Temps par rapport au C, en moyenne sur neuf programmes. Plus la barre est courte, plus c'est
@@ -114,25 +114,26 @@ Bref passe par gcc, donc il va à la même vitesse que le C. « Sans gcc », c'e
 
 Temps médian en millisecondes, lancement compris, sur un Ryzen 5 4600G : gcc 13.3 (`-O2`),
 rustc 1.99, Node 20, Python 3.12. Les indices de tableaux sont vérifiés en Bref, pas en C.
+La colonne `brefc` a été remesurée plus tard, en alternance avec le C, et ramenée à son temps.
 
 | | C | Rust | Bref | Bref `--elf` | `brefc` | Node | Python |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| fib | 295 | 507 | 260 | 377 | 1056 | 1535 | 21602 |
-| crible | 133 | 134 | 133 | 134 | 135 | 170 | 828 |
-| tri | 170 | 116 | 146 | 120 | 614 | 354 | 22587 |
-| matrices | 52,3 | 110 | 59,7 | 164 | 272 | 435 | 20922 |
-| collatz | 157 | 83,7 | 154 | 178 | 239 | 287 | 7529 |
-| reines | 40,6 | 38,7 | 37,7 | 42,7 | 43,3 | 75,6 | 482 |
-| mandelbrot | 32,6 | 34,7 | 35,0 | 39,2 | 53,6 | 96,0 | 5140 |
-| hachage | 54,0 | 45,0 | 55,1 | 59,5 | 54,9 | 103 | 688 |
-| distance | 61,4 | 74,8 | 61,9 | 155 | 338 | 300 | 12711 |
+| fib | 295 | 507 | 260 | 377 | 493 | 1535 | 21602 |
+| crible | 133 | 134 | 133 | 134 | 137 | 170 | 828 |
+| tri | 170 | 116 | 146 | 120 | 426 | 354 | 22587 |
+| matrices | 52,3 | 110 | 59,7 | 164 | 245 | 435 | 20922 |
+| collatz | 157 | 83,7 | 154 | 178 | 220 | 287 | 7529 |
+| reines | 40,6 | 38,7 | 37,7 | 42,7 | 40,9 | 75,6 | 482 |
+| mandelbrot | 32,6 | 34,7 | 35,0 | 39,2 | 52,8 | 96,0 | 5140 |
+| hachage | 54,0 | 45,0 | 55,1 | 59,5 | 59,8 | 103 | 688 |
+| distance | 61,4 | 74,8 | 61,9 | 155 | 201 | 300 | 12711 |
 
 Compiler un programme, démarrage de Python compris pour Bref :
 
 | | C | Rust | Bref | Bref `--elf` | `brefc` |
 |---|--:|--:|--:|--:|--:|
-| temps (ms) | 43,1 | 93,6 | 75,4 | 27,1 | 0,5 |
-| exécutable (octets) | 16026 | 4537676 | 16106 | 1547 | 1827 |
+| temps (ms) | 43,1 | 93,6 | 75,4 | 27,1 | 0,6 |
+| exécutable (octets) | 16026 | 4537676 | 16106 | 1547 | 1956 |
 
 Taille du source en caractères, sans espaces ni commentaires :
 
@@ -160,34 +161,35 @@ chiffres disent combien de fois le temps du C il faut, en moyenne.
 
 | | programmes | Bref | Bref `--elf` | `brefc` |
 |---|--:|--:|--:|--:|
-| tris | 9 | 1,02 | 0,90 | 1,45 |
-| texte | 9 | 1,01 | 1,11 | 1,70 |
-| listes, arbres, files… | 10 | 1,00 | 1,18 | 1,51 |
-| graphes | 8 | 1,02 | 1,19 | 1,84 |
-| nombres | 10 | 0,98 | 1,22 | 1,96 |
-| simulation | 9 | 1,08 | 1,33 | 1,97 |
-| tableaux | 11 | 1,06 | 1,29 | 2,45 |
-| programmation dynamique | 8 | 1,07 | 1,32 | 2,39 |
-| récursion | 10 | 1,15 | 1,40 | 3,59 |
-| objets | 9 | 1,09 | 1,22 | 2,64 |
-| **ensemble** | **93** | **1,05** | **1,21** | **2,08** |
+| tris | 9 | 1,02 | 0,90 | 1,03 |
+| texte | 9 | 1,01 | 1,11 | 1,27 |
+| listes, arbres, files… | 10 | 1,00 | 1,18 | 1,29 |
+| graphes | 8 | 1,03 | 1,19 | 1,32 |
+| nombres | 10 | 0,98 | 1,22 | 1,31 |
+| simulation | 9 | 1,07 | 1,33 | 1,54 |
+| tableaux | 11 | 1,05 | 1,29 | 1,66 |
+| programmation dynamique | 8 | 1,08 | 1,33 | 1,63 |
+| récursion | 10 | 1,14 | 1,40 | 2,28 |
+| objets | 9 | 1,08 | 1,23 | 1,63 |
+| **ensemble** | **93** | **1,05** | **1,21** | **1,47** |
 
 Là où ça se passe mal :
 
-- `--elf` met 2,9 fois le temps du C sur les particules, et `brefc` 16 fois sur les produits de
-  vecteurs.
+- Sur les particules, `--elf` met 2,9 fois le temps du C et `brefc` 5,4 fois. `brefc` met aussi
+  4,4 fois le temps du C sur les partitions, un programme très récursif.
 - Bref avec gcc met 2,2 fois le temps du C sur les particules et les sous-ensembles. Pour les
   sous-ensembles, c'est la vérification des indices ; `--sans-verif` l'enlève.
 - Bref n'a pas d'objets. Dans cette famille, le C a des `struct` et Bref un tableau par champ.
 
 Une partie de ces programmes a servi à améliorer le compilateur, ils ne sont donc pas tout à fait
-neutres. Ce tableau-ci a été mesuré avec un jeu ouvert à côté ; au calme, le temps du C était le
-même à 1 % près.
+neutres. Ce tableau-ci a été mesuré avec un jeu ouvert à côté ; les temps du C sont
+stables à 1 % près d'une mesure à l'autre.
 
 </details>
 
 Pour refaire les mesures, machine au repos : `python3 bench/bench.py` (une dizaine de minutes) et
-`python3 bench/cent.py` (quatre minutes).
+`python3 bench/cent.py` (quatre minutes). Avec `--brefc`, seul `brefc` est remesuré, en trois
+minutes pour les deux.
 
 ## Bref écrit en Bref
 
