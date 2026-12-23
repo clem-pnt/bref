@@ -99,7 +99,7 @@ programme et `k` déclare une constante. Tout est dans [SPEC.md](SPEC.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/vitesse-sombre.svg">
-  <img src="docs/vitesse-clair.svg" alt="Temps par rapport au C, en moyenne sur neuf programmes : Bref, C et Rust à égalité, Bref sans gcc 1,3 fois, Bref compilé par brefc 1,8 fois, JavaScript 2,8 fois." width="880">
+  <img src="docs/vitesse-clair.svg" alt="Temps par rapport au C, en moyenne sur neuf programmes : Bref, C et Rust à égalité, Bref sans gcc 1,3 fois, Bref compilé par brefc 1,6 fois, JavaScript 2,8 fois." width="880">
 </picture>
 
 Temps par rapport au C, en moyenne sur neuf programmes. Plus la barre est courte, plus c'est
@@ -118,22 +118,22 @@ La colonne `brefc` a été remesurée plus tard, en alternance avec le C, et ram
 
 | | C | Rust | Bref | Bref `--elf` | `brefc` | Node | Python |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| fib | 295 | 507 | 260 | 377 | 493 | 1535 | 21602 |
-| crible | 133 | 134 | 133 | 134 | 137 | 170 | 828 |
-| tri | 170 | 116 | 146 | 120 | 426 | 354 | 22587 |
-| matrices | 52,3 | 110 | 59,7 | 164 | 245 | 435 | 20922 |
-| collatz | 157 | 83,7 | 154 | 178 | 220 | 287 | 7529 |
-| reines | 40,6 | 38,7 | 37,7 | 42,7 | 40,9 | 75,6 | 482 |
-| mandelbrot | 32,6 | 34,7 | 35,0 | 39,2 | 52,8 | 96,0 | 5140 |
-| hachage | 54,0 | 45,0 | 55,1 | 59,5 | 59,8 | 103 | 688 |
-| distance | 61,4 | 74,8 | 61,9 | 155 | 201 | 300 | 12711 |
+| fib | 295 | 507 | 260 | 377 | 467 | 1535 | 21602 |
+| crible | 133 | 134 | 133 | 134 | 134 | 170 | 828 |
+| tri | 170 | 116 | 146 | 120 | 258 | 354 | 22587 |
+| matrices | 52,3 | 110 | 59,7 | 164 | 236 | 435 | 20922 |
+| collatz | 157 | 83,7 | 154 | 178 | 219 | 287 | 7529 |
+| reines | 40,6 | 38,7 | 37,7 | 42,7 | 42,0 | 75,6 | 482 |
+| mandelbrot | 32,6 | 34,7 | 35,0 | 39,2 | 44,6 | 96,0 | 5140 |
+| hachage | 54,0 | 45,0 | 55,1 | 59,5 | 60,7 | 103 | 688 |
+| distance | 61,4 | 74,8 | 61,9 | 155 | 197 | 300 | 12711 |
 
 Compiler un programme, démarrage de Python compris pour Bref :
 
 | | C | Rust | Bref | Bref `--elf` | `brefc` |
 |---|--:|--:|--:|--:|--:|
 | temps (ms) | 43,1 | 93,6 | 75,4 | 27,1 | 0,6 |
-| exécutable (octets) | 16026 | 4537676 | 16106 | 1547 | 1956 |
+| exécutable (octets) | 16026 | 4537676 | 16106 | 1547 | 1860 |
 
 Taille du source en caractères, sans espaces ni commentaires :
 
@@ -161,22 +161,22 @@ chiffres disent combien de fois le temps du C il faut, en moyenne.
 
 | | programmes | Bref | Bref `--elf` | `brefc` |
 |---|--:|--:|--:|--:|
-| tris | 9 | 1,02 | 0,90 | 1,03 |
-| texte | 9 | 1,01 | 1,11 | 1,27 |
-| listes, arbres, files… | 10 | 1,00 | 1,18 | 1,29 |
-| graphes | 8 | 1,03 | 1,19 | 1,32 |
-| nombres | 10 | 0,98 | 1,22 | 1,31 |
-| simulation | 9 | 1,07 | 1,33 | 1,54 |
-| tableaux | 11 | 1,05 | 1,29 | 1,66 |
-| programmation dynamique | 8 | 1,08 | 1,33 | 1,63 |
-| récursion | 10 | 1,14 | 1,40 | 2,28 |
-| objets | 9 | 1,08 | 1,23 | 1,63 |
-| **ensemble** | **93** | **1,05** | **1,21** | **1,47** |
+| tris | 9 | 1,02 | 0,90 | 0,94 |
+| texte | 9 | 1,01 | 1,11 | 1,22 |
+| listes, arbres, files… | 10 | 1,00 | 1,18 | 1,22 |
+| graphes | 8 | 1,03 | 1,19 | 1,30 |
+| nombres | 10 | 0,98 | 1,22 | 1,26 |
+| simulation | 9 | 1,07 | 1,33 | 1,48 |
+| tableaux | 11 | 1,05 | 1,29 | 1,55 |
+| programmation dynamique | 8 | 1,08 | 1,33 | 1,42 |
+| récursion | 10 | 1,14 | 1,40 | 1,79 |
+| objets | 9 | 1,08 | 1,23 | 1,45 |
+| **ensemble** | **93** | **1,05** | **1,21** | **1,35** |
 
 Là où ça se passe mal :
 
-- Sur les particules, `--elf` met 2,9 fois le temps du C et `brefc` 5,4 fois. `brefc` met aussi
-  4,4 fois le temps du C sur les partitions, un programme très récursif.
+- Sur les particules, `--elf` met 2,9 fois le temps du C et `brefc` 3,2 fois. Le pire cas de
+  `brefc` est le jeu de la vie : 3,4 fois.
 - Bref avec gcc met 2,2 fois le temps du C sur les particules et les sous-ensembles. Pour les
   sous-ensembles, c'est la vérification des indices ; `--sans-verif` l'enlève.
 - Bref n'a pas d'objets. Dans cette famille, le C a des `struct` et Bref un tableau par champ.
