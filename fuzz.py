@@ -127,6 +127,34 @@ class Alea:
                     fin = self.app(self.r.choice('aaammsbo'), *self.r.sample([c, fin], 2)) if self.r.random() < .75 else c
             out += 'r' + fin + 'te'
             self.fonctions.append((nom, genres))
+        for k in range(2):                              # récursives, avec des tableaux et plus de paramètres
+            self.vars = ['N', 'A', 'B', 'D', 'E', 'G', 'H'][:self.r.randint(1, 7)]
+            recus = self.r.sample(['T', 'S'], self.r.choice([0, 0, 1, 2]))
+            params = self.vars + ['z' + t for t in recus]
+            self.r.shuffle(params)
+            self.tabs, self.feuille = sorted({'T', 'R', *recus}), True
+            self.boucle, self.nb = 0, 0
+            nom, args = f'L{k}', list(self.vars)
+            appel = lambda: self.app('c' + nom, *['z' + self.r.choice(self.tabs) if p[0] == 'z' else
+                                                  self.app('s', 'N', self.r.choice('12')) if p == 'N' else
+                                                  self.r.choice(args) if self.r.random() < .5 else self.expr(1) for p in params])
+            out += self.app('f' + nom, *params) + 't'
+            sorties = [self.app('il', 'N', '1') + 'tr' + self.expr(1) + 'te']
+            sorties += ['i' + self.expr(2) + 'tr' + (self.expr(1) if self.r.random() < .7 else appel()) + 'te'] * self.r.randint(0, 1)
+            out += ''.join(sorties) + ''.join(self.instr(1) for _ in range(self.r.randint(0, 2)))
+            if self.r.random() < .4:
+                out += 'i' + self.expr(2) + 'tr' + self.r.choice([appel(), self.app('a', self.expr(1), appel())]) + 'te'
+            fin = appel()
+            for _ in range(self.r.randint(0, 2)):
+                fin = self.app(self.r.choice('aaaas'), *self.r.sample([self.expr(1), fin], 2))
+            if self.r.random() < .3:
+                fin = self.app('a', appel(), fin)
+            out += 'r' + fin + 'te'
+            self.fonctions.append((nom, ''.join('z' if p[0] == 'z' else 'p' if p == 'N' else 'n' for p in params)))
+        self.vars, self.tabs, self.feuille = [], ['T', 'R'], True
+        nom, genres = self.r.choice(self.fonctions)
+        out += 'fSEMth5tr0tevgD,cSEMt'                      # la suite de j est fixée avant la première globale calculée
+        out += self.app('vgC', self.app('c' + nom, *['zT' if g == 'z' else str(self.r.randint(0, 6)) for g in genres])) + 't'
         for k in range(6):
             n = self.r.randint(0, 7) if k < 5 else 0
             nom = f"F{k}" if k < 5 else 'MAIN'
@@ -142,7 +170,7 @@ class Alea:
             out += self.app('f' + nom, *params) + 't' + ('h5t' if k == 5 else '')
             if self.vars and self.r.random() < .4:             # sortie anticipée, comme FACT
                 out += 'i' + self.expr(2) + 't' + self.r.choice(['', 'vgA,3t']) + 'r' + self.expr(1) + 'te'
-            out += ''.join(self.instr(2) for _ in range(self.r.randint(2, 6))) + 'r' + self.expr(4) + 'te'
+            out += 'pgCt' * (k == 5) + ''.join(self.instr(2) for _ in range(self.r.randint(2, 6))) + 'r' + self.expr(4) + 'te'
             self.fonctions.append((nom, genres))
         return out + 'kKD,obKA,0lKC,KAt'
 

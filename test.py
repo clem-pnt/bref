@@ -232,6 +232,19 @@ OK += [     # deux indices faux : le premier dans l'ordre d'évaluation arrête 
     ("fG,N,AtilN,1trAteraNcG,sN,1aA,Ate" + MAIN("vA,1tvB,1tvC,1tvS,0tvI,0twlI,3tvS,aS,cG,aI,2aI,1tvA,mA,mA,AtvB,mB,mB,BtvC,mC,mC,CtilI,1tvX,77tepXtvI,aI,1tepStpaA,aB,Ct"), [77, 77, 77, 87, 3], 0),
     # brefc : l'appel terminal sur place rend bien ses registres à l'appelant
     ("fF,N,AtvI,0twlI,3tvA,aA,ItvI,aI,1teiNtrcF,sN,1,AterAte" + MAIN("vI,0tvS,0twlI,4tvS,aS,cF,3,ItvI,aI,1tepStpIt"), [54, 4], 0),
+    # brefc : globale initialisée par une fonction recopiée
+    ("fAB,XtilX,0truXterXtefDEUX,XtracAB,mX,2cAB,aX,1tevgA,cDEUX,u7tvgB,acAB,ugAgAt" + MAIN("pgAtpgBt"), [20, 40], 0),
+    # brefc : arguments au-delà des registres, permutés par l'appel terminal ; tableaux échangés, à cheval sur la pile
+    ("fF,N,A,B,C,D,E,GtinNtraaaaamA,100000mB,10000mC,1000mD,100mE,10,GtercF,sN,1,B,C,D,E,G,aA,Nte" + MAIN("pcF,7,1,2,3,4,5,6t"), [888889], 0),
+    ("zT,3tzU,3tfF,N,A,B,C,zT,zUtinNtraaA,mB,2mC,3teraazT,hN,3cF,sN,1,B,C,A,zU,zT,Nte" + MAIN("vzT,0,5tvzT,1,6tvzT,2,7tvzU,0,10tvzU,1,20tvzU,2,30tpcF,8,1,2,3,zT,zUt"), [152], 0),
+    # brefc : accumulateur, avec des termes des deux côtés des appels
+    ("fG,N,XtilN,1trXteraX,acG,sN,1aX,1aN,cG,sN,2,Xte" + MAIN("pcG,9,3t"), [1394], 0),
+    # brefc : conditions emboîtées
+    ("fF,A,B,CtiboA,BnbB,Ctp1typ0teinoA,bB,nCtp1typ0teibolA,2qB,1oxC,0lA,1tp1typ0tee" + MAIN("vA,0twlA,3tvB,0twlB,2tvC,0twlC,2tcF,A,B,CtvC,aC,1tevB,aB,1tevA,aA,1te"), [0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1], 0),
+    # brefc : nombres sur un ou quatre octets
+    (MAIN("vX,ktpaX,127tpaX,128tpsX,128tpsX,129tpmX,127tpmX,u128tpmX,128tplX,127tplX,128tplu129,XtvX,aX,127tpXtvX,sX,128tpXtvX,su128,XtpXt"), [-1, 0, -256, -257, -16256, 16384, -16384, 1, 1, 1, -1, -129, 1], 0, "-128"),
+    # h dans une fonction sans appel : ses registres sont gardés
+    ("fF,A,Bth7tvC,aA,BtvD,mC,2th9traaA,BaC,Dte" + MAIN("paj1cF,3,4t"), [28], 0),
     # calcul posé dans sa destination, que la suite relit
     ("zT,3t" + MAIN("vzT,1,6tvzT,2,5tvX,ktvI,ktvX,amzT,I,zT,2,mX,zT,1tpXt"), [48], 0, "3 1"),
     ("zT,3t" + MAIN("vzT,1,6tvX,ktvX,smzT,X,3,mX,XtpXt"), [17], 0, "1"),

@@ -141,7 +141,7 @@ sa place à F. C'est garanti avec `--asm`, `--elf` et `brefc`, sauf vers ou depu
 6 paramètres pour les deux premiers (un tableau compte pour deux). En C, c'est garanti pour une
 fonction qui s'appelle elle-même ; vers une autre, cela dépend du compilateur C (gcc le fait en `-O2`).
 
-`--asm` et `--elf` vont plus loin : `r a X, c F, ...` et `r m X, c F, ...` dans F deviennent aussi une
-boucle. Ailleurs, la profondeur de récursion n'est limitée que par la pile (8 Mio en général).
+`--asm`, `--elf` et `brefc` vont plus loin : `r a X, c F, ...` dans F devient aussi une boucle, et
+`r m X, c F, ...` avec les deux premiers. Ailleurs, la profondeur de récursion n'est limitée que par la pile (8 Mio en général).
 
 `fuzz.py` compare toutes les sorties sur des programmes aléatoires.
